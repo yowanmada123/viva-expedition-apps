@@ -1,0 +1,17 @@
+import 'package:dartz/dartz.dart';
+
+import '../../models/errors/custom_exception.dart';
+import '../../models/vehicle.dart';
+import '../data_providers/rest_api/expedition_rest.dart/expedition_rest.dart';
+
+class ExpeditionRepository {
+  final ExpeditionRest expeditionRest;
+
+  ExpeditionRepository(this.expeditionRest);
+
+  Future<Either<CustomException, List<Vehicle>>> getVehicles() async {
+    return expeditionRest.getVehicles();
+    // langsung forward ke data provider
+    // karena disini kasusnya tidak memerlukan data dari multiple provider
+  }
+}
