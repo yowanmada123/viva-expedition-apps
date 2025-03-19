@@ -6,3 +6,10 @@ sealed class AuthenticationEvent extends Equatable {
   @override
   List<Object> get props => [];
 }
+
+class SetAuthenticationStatus extends AuthenticationEvent {
+  final bool isAuthenticated;
+  final User? user;
+
+  SetAuthenticationStatus({required this.isAuthenticated, this.user});
+}
