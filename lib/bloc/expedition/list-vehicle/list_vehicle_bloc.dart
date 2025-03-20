@@ -1,8 +1,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:meta/meta.dart';
 
-import '../../data/repository/expedition_repository.dart';
-import '../../models/vehicle.dart';
+import '../../../data/repository/expedition_repository.dart';
+import '../../../models/vehicle.dart';
 
 part 'list_vehicle_event.dart';
 part 'list_vehicle_state.dart';

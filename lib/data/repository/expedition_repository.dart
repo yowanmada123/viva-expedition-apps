@@ -14,4 +14,14 @@ class ExpeditionRepository {
     // langsung forward ke data provider
     // karena disini kasusnya tidak memerlukan data dari multiple provider
   }
+
+  Future<Either<CustomException, void>> updateVehicleStatus({
+    required String vehicleID,
+    required String status,
+  }) async {
+    return expeditionRest.updateVehicleStatus(
+      vehicleID: vehicleID,
+      status: status,
+    );
+  }
 }
