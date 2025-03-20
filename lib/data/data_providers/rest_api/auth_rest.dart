@@ -22,13 +22,13 @@ class AuthRest {
       final body = {'username': username, 'password': password, 'shif': shif};
       log('Request to https://v2.kencana.org/api/login (POST)');
       final response = await http.post(
-        Uri.https("https://v2.kencana.org/", "api/login"),
+        Uri.https('v2.kencana.org', 'api/login'),
         body: body,
       );
       if (response.statusCode == 200) {
         log('Response body: ${response.body}');
         final body = json.decode(response.body);
-        final user = User.fromMap(body);
+        final user = User.fromMap(body['data']['user']);
         return Right(user);
       } else {
         return Left(NetUtils.parseErrorResponse(response: response));
