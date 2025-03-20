@@ -23,17 +23,10 @@ void main() {
 
   runApp(
     MultiRepositoryProvider(
-      providers: [
-        RepositoryProvider.value(
-          value: expeditionRepository,
-        ),
-      ],
+      providers: [RepositoryProvider.value(value: expeditionRepository)],
       child: MultiBlocProvider(
         providers: [
-          BlocProvider(
-            lazy: false,
-            create: (context) => AuthenticationBloc(),
-          ),
+          BlocProvider(lazy: false, create: (context) => AuthenticationBloc()),
         ],
         child: const MyApp(),
       ),
@@ -48,6 +41,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      debugShowCheckedModeBanner: false,
       title: 'VIVA Super Apps',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),

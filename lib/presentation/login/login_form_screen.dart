@@ -1,10 +1,68 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:http/http.dart' as http;
+import '../../bloc/auth/login-form/login_form_bloc.dart';
+import '../../data/data_providers/rest_api/auth_rest.dart';
 
 class LoginFormScreen extends StatelessWidget {
-  const LoginFormScreen({super.key});
+  final TextEditingController usernameController = TextEditingController();
+  final TextEditingController passwordController = TextEditingController();
+  final TextEditingController shifController = TextEditingController();
 
   @override
   Widget build(BuildContext context) {
-    return const Placeholder();
+    return BlocProvider(
+      create: (context) => LoginFormBloc(AuthRest(http.Client())),
+      child: Scaffold(
+        appBar: AppBar(title: Text('Login')),
+        body: Padding(
+          padding: EdgeInsets.all(20.0),
+          child: BlocBuilder<LoginFormBloc, LoginFormState>(
+            builder: (context, state) {
+              if (state is LoginFormLoading) {
+                return Center(child: CircularProgressIndicator());
+              } else if (state is LoginFormSuccess) {
+                return Text('Welcome ${state.user.username}');
+              } else if (state is LoginFormError) {
+                return Center(child: Text(state.message));
+              }
+
+              return Column(
+                children: [
+                  TextField(
+                    controller: usernameController,
+                    decoration: InputDecoration(labelText: 'Username'),
+                  ),
+                  TextField(
+                    controller: passwordController,
+                    decoration: InputDecoration(labelText: 'Password'),
+                    obscureText: true,
+                  ),
+                  TextField(
+                    controller: shifController,
+                    decoration: InputDecoration(labelText: 'Shif'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () {
+                      final username = usernameController.text;
+                      final password = passwordController.text;
+                      final shif = shifController.text;
+                      context.read<LoginFormBloc>().add(
+                        LoginFormSubmitted(
+                          username: username,
+                          password: password,
+                          shif: shif,
+                        ),
+                      );
+                    },
+                    child: Text('Login'),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
   }
 }

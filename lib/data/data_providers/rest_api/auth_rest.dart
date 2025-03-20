@@ -19,11 +19,7 @@ class AuthRest {
     required String shif,
   }) async {
     try {
-      final body = {
-        'username': username,
-        'password': password,
-        'shif': shif,
-      };
+      final body = {'username': username, 'password': password, 'shif': shif};
       log('Request to https://v2.kencana.org/api/login (POST)');
       final response = await http.post(
         Uri.https("https://v2.kencana.org/", "api/login"),
