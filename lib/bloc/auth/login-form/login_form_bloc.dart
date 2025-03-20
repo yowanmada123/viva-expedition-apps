@@ -11,9 +11,8 @@ class LoginFormBloc extends Bloc<LoginFormEvent, LoginFormState> {
   final AuthRest authRest;
 
   LoginFormBloc(this.authRest) : super(LoginFormInitial()) {
-    // Handle LoginFormSubmitted event
     on<LoginFormSubmitted>((event, emit) async {
-      emit(LoginFormLoading()); // Show loading indicator
+      emit(LoginFormLoading());
 
       final result = await authRest.login(
         username: event.username,
@@ -23,26 +22,25 @@ class LoginFormBloc extends Bloc<LoginFormEvent, LoginFormState> {
 
       result.fold(
         (error) {
-          emit(LoginFormError(message: error.message!)); // Show error message
+          emit(LoginFormError(message: error.message!));
         },
         (user) {
-          emit(LoginFormSuccess(user: user)); // Show success with user data
+          emit(LoginFormSuccess(user: user));
         },
       );
     });
 
-    // Handle LoginFormLogout event
     on<LoginFormLogout>((event, emit) async {
-      emit(LoginFormLoading()); // Show loading indicator
+      emit(LoginFormLoading());
 
       final result = await authRest.logout();
 
       result.fold(
         (error) {
-          emit(LoginFormError(message: error.message!)); // Show error on logout
+          emit(LoginFormError(message: error.message!));
         },
         (_) {
-          emit(LoginFormInitial()); // Reset to initial state after logout
+          emit(LoginFormInitial());
         },
       );
     });
