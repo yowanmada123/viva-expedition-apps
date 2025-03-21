@@ -59,6 +59,26 @@ class Vehicle {
     );
   }
 
+  bool get isBanned {
+    return activeFlag == 'N';
+  }
+
+  bool get isIdle {
+    return availability == 'I';
+  }
+
+  bool get isReady {
+    return availability == 'R';
+  }
+
+  bool get isDelivery {
+    return availability == 'D';
+  }
+
+  bool get isLoading {
+    return availability == 'L';
+  }
+
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
       'exp_id': expID,
