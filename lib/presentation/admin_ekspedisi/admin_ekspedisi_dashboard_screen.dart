@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:vivasuperapps/bloc/list-vehicle/list_vehicle_bloc.dart';
 import 'package:vivasuperapps/data/repository/expedition_repository.dart';
+import 'package:vivasuperapps/presentation/widgets/confirmation_dialog.dart';
 
 class AdminEkspedisiDashboardScreen extends StatelessWidget {
   const AdminEkspedisiDashboardScreen({super.key});
@@ -107,14 +108,11 @@ class AdminEkspedisiDashboardView extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          // Search section with fixed height
                           Expanded(
                             child: Container(
                               decoration: BoxDecoration(
-                                color: Colors.white, // Set background color
-                                borderRadius: BorderRadius.circular(
-                                  10,
-                                ), // Make it rounded
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(10),
                                 boxShadow: [
                                   BoxShadow(
                                     color: Colors.grey.withOpacity(0.2),
@@ -171,39 +169,57 @@ class AdminEkspedisiDashboardView extends StatelessWidget {
               ]),
             ),
 
-            // SliverGrid to display grid content
             SliverPadding(
               padding: EdgeInsets.symmetric(horizontal: 8.0),
               sliver: SliverToBoxAdapter(
                 child: BlocBuilder<ListVehicleBloc, ListVehicleState>(
                   builder: (context, state) {
                     if (state is ListVehicleLoading) {
-                      return CircularProgressIndicator();
+                      return Center(child: CircularProgressIndicator());
                     } else if (state is ListVehicleLoadSuccess) {
-                      return SliverGrid(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            return BuildGridItem(
-                              title: 'Ready', // Example title text
-                              imagePath: 'assets/svg/ready.svg',
-                              color: Colors.blue,
-                              plate: 'S 6459 TI',
-                              name: 'Siswoyo', // Replace with your image path
-                            );
-                          },
-                          childCount: 10, // Number of items in the grid
-                        ),
+                      return GridView.builder(
+                        padding: EdgeInsets.zero,
+                        shrinkWrap: true,
+                        physics: NeverScrollableScrollPhysics(),
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2, // Display 2 items per row
-                          crossAxisSpacing:
-                              10.0, // Horizontal space between items
-                          mainAxisSpacing: 10.0, // Vertical space between items
-                          childAspectRatio:
-                              0.80, // Adjust item aspect ratio (width to height)
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 10.0,
+                          mainAxisSpacing: 10.0,
+                          childAspectRatio: 0.80,
                         ),
+                        itemCount: 10,
+                        itemBuilder: (context, index) {
+                          return BuildGridItem(
+                            title: 'Ready',
+                            imagePath: 'assets/svg/ready.svg',
+                            color: Colors.blue,
+                            plate: 'S 6459 TI',
+                            name: 'Siswoyo',
+                          );
+                        },
                       );
                     } else if (state is ListVehicleLoadFailure) {
-                      return Text('Error');
+                      return GridView.builder(
+                        padding: EdgeInsets.zero,
+                        shrinkWrap: true,
+                        physics: NeverScrollableScrollPhysics(),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 10.0,
+                          mainAxisSpacing: 10.0,
+                          childAspectRatio: 0.80,
+                        ),
+                        itemCount: 10,
+                        itemBuilder: (context, index) {
+                          return BuildGridItem(
+                            title: 'Ready',
+                            imagePath: 'assets/svg/ready.svg',
+                            color: Colors.blue,
+                            plate: 'S 6459 TI',
+                            name: 'Siswoyo',
+                          );
+                        },
+                      );
                     }
                     return Container();
                   },
@@ -263,7 +279,6 @@ class BuildGridItem extends StatelessWidget {
   final String plate;
   final String name;
 
-  // Constructor that accepts title and imagePath parameters
   const BuildGridItem({
     super.key,
     required this.title,
@@ -275,74 +290,85 @@ class BuildGridItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white, // Box color
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.3),
-            blurRadius: 5,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          // Text in the top right corner
-          Positioned(
-            top: 10,
-            right: 10,
-            child: Row(
-              children: [
-                Text(title, style: Theme.of(context).textTheme.displaySmall),
-                SizedBox(width: 5),
-                Container(
-                  padding: EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(5),
+    return GestureDetector(
+      onTap: () {
+        showDialog(
+          context: context,
+          builder: (BuildContext context) {
+            return ConfirmationDialog(
+              question: 'Apakah Anda ingin mengaktifkan kendaraan',
+              yesText: 'Ya',
+              noText: 'Tidak',
+              onYesPressed: () {},
+              onNoPressed: () {
+                print('Tombol Tidak ditekan');
+              },
+            );
+          },
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withOpacity(0.3),
+              blurRadius: 5,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              top: 10,
+              right: 10,
+              child: Row(
+                children: [
+                  Text(title, style: Theme.of(context).textTheme.displaySmall),
+                  SizedBox(width: 5),
+                  Container(
+                    padding: EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          // Center image
-          Center(
-            child: SvgPicture.asset(
-              imagePath, // Path to the image
-              width: 80,
-              height: 80,
+
+            Center(child: SvgPicture.asset(imagePath, width: 80, height: 80)),
+            Positioned(
+              bottom: 15,
+              left: 10,
+              right: 10,
+              child: Column(
+                children: [
+                  Text(
+                    plate,
+                    style: TextStyle(color: Colors.black, fontSize: 14),
+                  ),
+                  SizedBox(height: 5),
+                  Text(
+                    name,
+                    style: TextStyle(color: Colors.black, fontSize: 14),
+                  ),
+                ],
+              ),
             ),
-          ),
-          // Text below the image
-          Positioned(
-            bottom: 15,
-            left: 10,
-            right: 10,
-            child: Column(
-              children: [
-                Text(
-                  plate,
-                  style: TextStyle(color: Colors.black, fontSize: 14),
-                ),
-                SizedBox(height: 5),
-                Text(
-                  name, // Title text passed to the widget
-                  style: TextStyle(color: Colors.black, fontSize: 14),
-                ),
-              ],
+            Positioned(
+              bottom: 10,
+              right: 10,
+              child: Row(
+                children: [
+                  Icon(Icons.more_horiz, color: Colors.white, size: 24),
+                ],
+              ),
             ),
-          ),
-          // Three dots at the bottom right corner
-          Positioned(
-            bottom: 10,
-            right: 10,
-            child: Row(
-              children: [Icon(Icons.more_horiz, color: Colors.white, size: 24)],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

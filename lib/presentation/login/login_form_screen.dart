@@ -36,7 +36,6 @@ class LoginFormScreen extends StatelessWidget {
                   if (state is LoginFormLoading) {
                     return Center(child: CircularProgressIndicator());
                   } else if (state is LoginFormSuccess) {
-                    // Navigate to the dashboard screen after successful login
                     Future.delayed(Duration.zero, () {
                       Navigator.of(context).pushReplacement(
                         MaterialPageRoute(
@@ -44,10 +43,8 @@ class LoginFormScreen extends StatelessWidget {
                         ),
                       );
                     });
-                    return SizedBox(); // Return an empty widget while navigating
+                    return SizedBox();
                   }
-
-                  // Return login form if state is neither loading nor success
                   return Column(
                     children: [
                       Center(
