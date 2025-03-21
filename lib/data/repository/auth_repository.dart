@@ -7,9 +7,9 @@ import '../data_providers/shared-preferences/shared_preferences_manager,dart';
 
 class AuthRepository {
   final AuthRest authRest;
-  final SharedPreferencesManager sharedPrefManager;
+  final SharedPreferencesManager authSharedPref;
 
-  AuthRepository({required this.authRest, required this.sharedPrefManager});
+  AuthRepository({required this.authRest, required this.authSharedPref});
 
   Future<Either<CustomException, Auth>> login({
     required String username,
@@ -21,12 +21,12 @@ class AuthRepository {
       password: password,
       shif: shif,
     );
-    res.fold(
+    return res.fold(
       (exception) {
         return Left(exception);
       },
       (auth) {
-        sharedPrefManager.write(auth.toJson());
+        authSharedPref.write(auth.toJson());
         return right(auth);
       },
     );

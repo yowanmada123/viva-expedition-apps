@@ -10,6 +10,9 @@ import 'package:path_provider/path_provider.dart';
 import 'bloc/auth/authentication/authentication_bloc.dart';
 import 'data/data_providers/rest_api/auth_rest.dart';
 import 'data/data_providers/rest_api/expedition_rest.dart/expedition_rest.dart';
+import 'data/data_providers/shared-preferences/shared_preferences_key.dart';
+import 'data/data_providers/shared-preferences/shared_preferences_manager,dart';
+import 'data/repository/auth_repository.dart';
 import 'data/repository/expedition_repository.dart';
 import 'environment.dart';
 import 'presentation/admin_ekspedisi/admin_ekspedisi_dashboard_screen.dart';
@@ -27,23 +30,34 @@ void main() async {
             : HydratedStorageDirectory((await getTemporaryDirectory()).path),
   );
 
-  // init any http client
-  final httpClient = Client();
+  // init shared preferences
+  final authSharedPref = SharedPreferencesManager(
+    key: SharedPreferencesKey.authKey,
+  );
 
   // init dio http client
   final dioClient = Dio(Environment.dioBaseOptions)
     ..interceptors.addAll([DioRequestTokenInterceptor()]);
 
   // init data provider layer
-  final authRest = AuthRest(httpClient);
+  final authRest = AuthRest(dioClient);
   final expeditionRest = ExpeditionRest(dioClient);
 
   // init repository layer
-  final expeditionRepository = ExpeditionRepository(expeditionRest);
+  final authRepository = AuthRepository(
+    authRest: authRest,
+    authSharedPref: authSharedPref,
+  );
+  final expeditionRepository = ExpeditionRepository(
+    expeditionRest: expeditionRest,
+  );
 
   runApp(
     MultiRepositoryProvider(
-      providers: [RepositoryProvider.value(value: expeditionRepository)],
+      providers: [
+        RepositoryProvider.value(value: authRepository),
+        RepositoryProvider.value(value: expeditionRepository),
+      ],
       child: MultiBlocProvider(
         providers: [
           BlocProvider(lazy: false, create: (context) => AuthenticationBloc()),

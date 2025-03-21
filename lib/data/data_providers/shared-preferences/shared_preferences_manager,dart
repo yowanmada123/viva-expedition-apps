@@ -31,6 +31,6 @@ class SharedPreferencesManager {
 
   Future<void> clear() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setString(key, null);
+    await prefs.remove(key);
   }
 }
