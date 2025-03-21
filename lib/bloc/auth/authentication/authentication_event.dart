@@ -11,5 +11,5 @@ class SetAuthenticationStatus extends AuthenticationEvent {
   final bool isAuthenticated;
   final User? user;
 
-  SetAuthenticationStatus({required this.isAuthenticated, this.user});
+  const SetAuthenticationStatus({required this.isAuthenticated, this.user});
 }

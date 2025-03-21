@@ -4,12 +4,12 @@ import 'package:http/http.dart' as http;
 import '../../bloc/auth/login-form/login_form_bloc.dart';
 import '../../data/data_providers/rest_api/auth_rest.dart';
 
-class LoginFormScreen extends StatelessWidget {
+class RegisterFormScreen extends StatelessWidget {
   final TextEditingController usernameController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final TextEditingController shifController = TextEditingController();
 
-  LoginFormScreen({super.key});
+  RegisterFormScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
