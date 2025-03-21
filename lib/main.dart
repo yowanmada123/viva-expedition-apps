@@ -1,18 +1,39 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:http/http.dart';
+import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'bloc/auth/authentication/authentication_bloc.dart';
 import 'data/data_providers/rest_api/auth_rest.dart';
 import 'data/data_providers/rest_api/expedition_rest.dart/expedition_rest.dart';
 import 'data/repository/expedition_repository.dart';
+import 'environment.dart';
 import 'presentation/admin_ekspedisi/admin_ekspedisi_dashboard_screen.dart';
 import 'presentation/driver/driver_dashboard_screen.dart';
 import 'presentation/login/login_form_screen.dart';
+import 'utils/interceptors/dio_request_token_interceptor.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // init Hydrated Storage
+  HydratedBloc.storage = await HydratedStorage.build(
+    storageDirectory:
+        kIsWeb
+            ? HydratedStorageDirectory.web
+            : HydratedStorageDirectory((await getTemporaryDirectory()).path),
+  );
+
   // init any http client
   final httpClient = Client();
+
+  // init dio http client
+  final dio = Dio(Environment.dioBaseOptions)
+    ..interceptors.addAll([DioRequestTokenInterceptor()]);
 
   // init data provider layer
   final authRest = AuthRest(httpClient);
@@ -23,17 +44,10 @@ void main() {
 
   runApp(
     MultiRepositoryProvider(
-      providers: [
-        RepositoryProvider.value(
-          value: expeditionRepository,
-        ),
-      ],
+      providers: [RepositoryProvider.value(value: expeditionRepository)],
       child: MultiBlocProvider(
         providers: [
-          BlocProvider(
-            lazy: false,
-            create: (context) => AuthenticationBloc(),
-          ),
+          BlocProvider(lazy: false, create: (context) => AuthenticationBloc()),
         ],
         child: const MyApp(),
       ),
