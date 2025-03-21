@@ -1,12 +1,32 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:vivasuperapps/bloc/list-vehicle/list_vehicle_bloc.dart';
+import 'package:vivasuperapps/data/repository/expedition_repository.dart';
 
 class AdminEkspedisiDashboardScreen extends StatelessWidget {
   const AdminEkspedisiDashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final expeditionRepository = context.read<ExpeditionRepository>();
+
+    return BlocProvider(
+      create:
+          (context) =>
+              ListVehicleBloc(expeditionRepository: expeditionRepository),
+      child: const AdminEkspedisiDashboardView(),
+    );
+  }
+}
+
+class AdminEkspedisiDashboardView extends StatelessWidget {
+  const AdminEkspedisiDashboardView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    context.read<ListVehicleBloc>().add(LoadListVehicle());
+
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -19,18 +39,6 @@ class AdminEkspedisiDashboardScreen extends StatelessWidget {
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
-            // SliverAppBar that disappears when scrolling
-            // SliverAppBar(
-            //   expandedHeight: 200.0, // You can adjust this height
-            //   floating: false,
-            //   pinned: true, // Make the app bar stick to the top
-            //   flexibleSpace: FlexibleSpaceBar(
-            //     title: Text('Custom Layout'),
-            //     background: Container(color: Colors.blueAccent),
-            //   ),
-            // ),
-
-            // SliverList to display sections above the GridView
             SliverList(
               delegate: SliverChildListDelegate([
                 Padding(
@@ -166,25 +174,39 @@ class AdminEkspedisiDashboardScreen extends StatelessWidget {
             // SliverGrid to display grid content
             SliverPadding(
               padding: EdgeInsets.symmetric(horizontal: 8.0),
-              sliver: SliverGrid(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    return BuildGridItem(
-                      title: 'Ready', // Example title text
-                      imagePath: 'assets/svg/ready.svg',
-                      color: Colors.blue,
-                      plate: 'S 6459 TI',
-                      name: 'Siswoyo', // Replace with your image path
-                    );
+              sliver: SliverToBoxAdapter(
+                child: BlocBuilder<ListVehicleBloc, ListVehicleState>(
+                  builder: (context, state) {
+                    if (state is ListVehicleLoading) {
+                      return CircularProgressIndicator();
+                    } else if (state is ListVehicleLoadSuccess) {
+                      return SliverGrid(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
+                            return BuildGridItem(
+                              title: 'Ready', // Example title text
+                              imagePath: 'assets/svg/ready.svg',
+                              color: Colors.blue,
+                              plate: 'S 6459 TI',
+                              name: 'Siswoyo', // Replace with your image path
+                            );
+                          },
+                          childCount: 10, // Number of items in the grid
+                        ),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2, // Display 2 items per row
+                          crossAxisSpacing:
+                              10.0, // Horizontal space between items
+                          mainAxisSpacing: 10.0, // Vertical space between items
+                          childAspectRatio:
+                              0.80, // Adjust item aspect ratio (width to height)
+                        ),
+                      );
+                    } else if (state is ListVehicleLoadFailure) {
+                      return Text('Error');
+                    }
+                    return Container();
                   },
-                  childCount: 10, // Number of items in the grid
-                ),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2, // Display 2 items per row
-                  crossAxisSpacing: 10.0, // Horizontal space between items
-                  mainAxisSpacing: 10.0, // Vertical space between items
-                  childAspectRatio:
-                      0.80, // Adjust item aspect ratio (width to height)
                 ),
               ),
             ),
