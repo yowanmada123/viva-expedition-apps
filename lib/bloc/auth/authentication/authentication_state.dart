@@ -10,7 +10,7 @@ sealed class AuthenticationState extends Equatable {
 final class Authenticated extends AuthenticationState {
   final User user;
 
-  Authenticated({required this.user});
+  const Authenticated({required this.user});
 }
 
 final class NotAuthenticated extends AuthenticationState {}

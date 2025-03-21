@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:path_provider/path_provider.dart';
@@ -61,28 +62,74 @@ class MyApp extends StatelessWidget {
   // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'VIVA Super Apps',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: BlocBuilder<AuthenticationBloc, AuthenticationState>(
-        builder: (context, state) {
-          if (state is Authenticated) {
-            //TODO: check yang login apakah admin atau driver
-            final user = state.user;
-            if (true) {
-              return AdminEkspedisiDashboardScreen();
-            } else if (true) {
-              return DriverDashboardScreen();
-            } else {
-              return Container();
-            }
-          } else {
-            return LoginFormScreen();
-          }
-        },
-      ),
+    return ScreenUtilInit(
+      designSize: const Size(360, 690),
+      minTextAdapt: true,
+      builder:
+          (context, widget) => MaterialApp(
+            debugShowCheckedModeBanner: false,
+            title: 'VIVA Super Apps',
+            theme: ThemeData(
+              colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+              primaryColor: Color(0xff1E4694),
+              hintColor: Color(0xffF1F1F1),
+              fontFamily: "Poppins",
+              textTheme: TextTheme(
+                displayLarge: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: "FE-Font",
+                ),
+                titleLarge: const TextStyle(
+                  fontSize: 16,
+                  fontStyle: FontStyle.italic,
+                  fontFamily: "FE-Font",
+                ),
+                bodyMedium: const TextStyle(fontFamily: "FE-Font"),
+                displaySmall: const TextStyle(
+                  fontFamily: "FE-Font",
+                  fontSize: 12,
+                ),
+                labelSmall: const TextStyle(
+                  fontFamily: "Poppins",
+                  fontSize: 12,
+                ),
+                labelMedium: const TextStyle(
+                  fontFamily: "Poppins",
+                  fontSize: 14,
+                ),
+                labelLarge: const TextStyle(
+                  fontFamily: "Poppins",
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
+                headlineLarge: TextStyle(
+                  fontFamily: "Poppins",
+                  fontSize: 24,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+
+            home: BlocBuilder<AuthenticationBloc, AuthenticationState>(
+              builder: (context, state) {
+                if (state is Authenticated) {
+                  //TODO: check yang login apakah admin atau driver
+                  final user = state.user;
+                  if (true) {
+                    return AdminEkspedisiDashboardScreen();
+                  } else if (true) {
+                    return DriverDashboardScreen();
+                  } else {
+                    return Container();
+                  }
+                } else {
+                  return AdminEkspedisiDashboardScreen();
+                }
+              },
+            ),
+          ),
     );
   }
 }

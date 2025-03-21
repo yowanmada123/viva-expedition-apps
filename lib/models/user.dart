@@ -171,7 +171,7 @@ class User {
     return <String, dynamic>{
       'user_num': userNum,
       'global_id': globalID,
-      'userID2': userID2,
+      'user_id2': userID2,
       'username': username,
       'remember_token': rememberToken,
       'verified_at': verifiedAt,
@@ -213,9 +213,9 @@ class User {
 
   factory User.fromMap(Map<String, dynamic> map) {
     return User(
-      userNum: map['user_num'].toInt() as int,
+      userNum: map['user_num'] != null ? map['user_num'].toInt() : 0,
       globalID: map['global_id'] as String,
-      userID2: map['userID2'] as String,
+      userID2: map['user_id2'] as String,
       username: map['username'] as String,
       rememberToken: map['remember_token'] as String,
       verifiedAt: map['verified_at'] as String,
@@ -231,7 +231,7 @@ class User {
       position: map['position'] as String,
       userLevel: map['user_level'] as String,
       location: map['location'] as String,
-      costCTR: map['costCTR'] as String,
+      costCTR: map['cost_ctr'] as String,
       phone: map['phone'] as String,
       fax: map['fax'] as String,
       email: map['email'] as String,
@@ -246,7 +246,7 @@ class User {
       userID: map['user_id'] as String,
       deptID: map['dept_id'] as String,
       waGroupID: map['wa_group_id'] as String,
-      oldUserID: map['old_userID'] as String,
+      oldUserID: map['old_user_id'] as String,
       // avatar: Avatar.fromMap(map['avatar'] as Map<String,dynamic>),
       lastShiftID: map['last_shift_id'] as String,
       idemployee: map['idemployee'] as String,
