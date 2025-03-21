@@ -7,11 +7,21 @@ import '../data_providers/rest_api/expedition_rest.dart/expedition_rest.dart';
 class ExpeditionRepository {
   final ExpeditionRest expeditionRest;
 
-  ExpeditionRepository(this.expeditionRest);
+  ExpeditionRepository({required this.expeditionRest});
 
   Future<Either<CustomException, List<Vehicle>>> getVehicles() async {
     return expeditionRest.getVehicles();
     // langsung forward ke data provider
     // karena disini kasusnya tidak memerlukan data dari multiple provider
+  }
+
+  Future<Either<CustomException, void>> updateVehicleStatus({
+    required String vehicleID,
+    required String status,
+  }) async {
+    return expeditionRest.updateVehicleStatus(
+      vehicleID: vehicleID,
+      status: status,
+    );
   }
 }

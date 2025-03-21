@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:vivasuperapps/bloc/list-vehicle/list_vehicle_bloc.dart';
-import 'package:vivasuperapps/data/repository/expedition_repository.dart';
-import 'package:vivasuperapps/presentation/widgets/confirmation_dialog.dart';
+
+import '../../bloc/expedition/list-vehicle/list_vehicle_bloc.dart';
+import '../../data/repository/expedition_repository.dart';
+import '../widgets/confirmation_dialog.dart';
 
 class AdminEkspedisiDashboardScreen extends StatelessWidget {
   const AdminEkspedisiDashboardScreen({super.key});

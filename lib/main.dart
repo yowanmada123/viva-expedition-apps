@@ -1,30 +1,62 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:http/http.dart';
+import 'package:hydrated_bloc/hydrated_bloc.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'bloc/auth/authentication/authentication_bloc.dart';
 import 'data/data_providers/rest_api/auth_rest.dart';
 import 'data/data_providers/rest_api/expedition_rest.dart/expedition_rest.dart';
+import 'data/data_providers/shared-preferences/shared_preferences_key.dart';
+import 'data/data_providers/shared-preferences/shared_preferences_manager,dart';
+import 'data/repository/auth_repository.dart';
 import 'data/repository/expedition_repository.dart';
+import 'environment.dart';
 import 'presentation/admin_ekspedisi/admin_ekspedisi_dashboard_screen.dart';
 import 'presentation/driver/driver_dashboard_screen.dart';
-import 'presentation/login/login_form_screen.dart';
+import 'utils/interceptors/dio_request_token_interceptor.dart';
 
-void main() {
-  // init any http client
-  final httpClient = Client();
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // init Hydrated Storage
+  HydratedBloc.storage = await HydratedStorage.build(
+    storageDirectory:
+        kIsWeb
+            ? HydratedStorageDirectory.web
+            : HydratedStorageDirectory((await getTemporaryDirectory()).path),
+  );
+
+  // init shared preferences
+  final authSharedPref = SharedPreferencesManager(
+    key: SharedPreferencesKey.authKey,
+  );
+
+  // init dio http client
+  final dioClient = Dio(Environment.dioBaseOptions)
+    ..interceptors.addAll([DioRequestTokenInterceptor()]);
 
   // init data provider layer
-  final authRest = AuthRest(httpClient);
-  final expeditionRest = ExpeditionRest(httpClient);
+  final authRest = AuthRest(dioClient);
+  final expeditionRest = ExpeditionRest(dioClient);
 
   // init repository layer
-  final expeditionRepository = ExpeditionRepository(expeditionRest);
+  final authRepository = AuthRepository(
+    authRest: authRest,
+    authSharedPref: authSharedPref,
+  );
+  final expeditionRepository = ExpeditionRepository(
+    expeditionRest: expeditionRest,
+  );
 
   runApp(
     MultiRepositoryProvider(
-      providers: [RepositoryProvider.value(value: expeditionRepository)],
+      providers: [
+        RepositoryProvider.value(value: authRepository),
+        RepositoryProvider.value(value: expeditionRepository),
+      ],
       child: MultiBlocProvider(
         providers: [
           BlocProvider(lazy: false, create: (context) => AuthenticationBloc()),

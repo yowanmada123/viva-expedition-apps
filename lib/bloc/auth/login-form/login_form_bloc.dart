@@ -24,8 +24,8 @@ class LoginFormBloc extends Bloc<LoginFormEvent, LoginFormState> {
         (error) {
           emit(LoginFormError(message: error.message!));
         },
-        (user) {
-          emit(LoginFormSuccess(user: user));
+        (auth) {
+          emit(LoginFormSuccess(user: auth.user));
         },
       );
     });
