@@ -7,7 +7,7 @@ import '../data_providers/rest_api/expedition_rest.dart/expedition_rest.dart';
 class ExpeditionRepository {
   final ExpeditionRest expeditionRest;
 
-  ExpeditionRepository(this.expeditionRest);
+  ExpeditionRepository({required this.expeditionRest});
 
   Future<Either<CustomException, List<Vehicle>>> getVehicles() async {
     return expeditionRest.getVehicles();
