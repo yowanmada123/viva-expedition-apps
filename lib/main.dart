@@ -1,4 +1,3 @@
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -15,7 +14,6 @@ import 'data/repository/expedition_repository.dart';
 import 'environment.dart';
 import 'presentation/admin_ekspedisi/admin_ekspedisi_dashboard_screen.dart';
 import 'presentation/driver/driver_dashboard_screen.dart';
-import 'presentation/login/login_form_screen.dart';
 import 'utils/interceptors/dio_request_token_interceptor.dart';
 
 void main() async {
@@ -33,12 +31,12 @@ void main() async {
   final httpClient = Client();
 
   // init dio http client
-  final dio = Dio(Environment.dioBaseOptions)
+  final dioClient = Dio(Environment.dioBaseOptions)
     ..interceptors.addAll([DioRequestTokenInterceptor()]);
 
   // init data provider layer
   final authRest = AuthRest(httpClient);
-  final expeditionRest = ExpeditionRest(httpClient);
+  final expeditionRest = ExpeditionRest(dioClient);
 
   // init repository layer
   final expeditionRepository = ExpeditionRepository(expeditionRest);

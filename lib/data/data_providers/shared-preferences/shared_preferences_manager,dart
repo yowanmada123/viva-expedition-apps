@@ -8,18 +8,20 @@ class SharedPreferencesManager {
 
   SharedPreferencesManager({required this.key});
   
-  Future<void> create({
-    required String data,
-  }) async {
+  Future<void> write(String data
+  ) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString($key, data);
+    await prefs.setString(key, data);
   }
 
-  Future<String> read() async {
+  Future<String?> read() async {
     final prefs = await SharedPreferences.getInstance();
     final dataString = prefs.getString(key);
-    final data = json.decode(dataString);
-    return data;
+    if (dataString != null) {   
+      final data = json.decode(dataString);
+      return data;
+    }
+    return null;
   }
 
   Future<bool> hasData() async {

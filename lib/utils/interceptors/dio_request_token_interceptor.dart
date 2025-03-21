@@ -20,7 +20,7 @@ class DioRequestTokenInterceptor extends InterceptorsWrapper {
       options.headers.remove("requiresToken");
       if (await sharedPreferencesManager.hasData()) {
         final stringData = await sharedPreferencesManager.read();
-        final auth = Auth.fromMap(json.decode(stringData));
+        final auth = Auth.fromMap(json.decode(stringData!));
 
         options.headers.addAll({"Authorization": "Bearer ${auth.accessToken}"});
       }
