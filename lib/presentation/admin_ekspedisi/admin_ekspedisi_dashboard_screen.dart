@@ -188,39 +188,24 @@ class AdminEkspedisiDashboardView extends StatelessWidget {
                           mainAxisSpacing: 10.0,
                           childAspectRatio: 0.80,
                         ),
-                        itemCount: 10,
+                        itemCount: state.vehicles.length,
                         itemBuilder: (context, index) {
                           return BuildGridItem(
-                            title: 'Ready',
-                            imagePath: 'assets/svg/ready.svg',
+                            title: getStatusVehicle(
+                              state.vehicles[index].availability,
+                            ),
+                            imagePath: getImagePath(
+                              state.vehicles[index].availability,
+                            ),
                             color: Colors.blue,
-                            plate: 'S 6459 TI',
-                            name: 'Siswoyo',
+                            plate: state.vehicles[index].vehicleID,
+                            name: state.vehicles[index].expDescr,
+                            activeFlag: state.vehicles[index].activeFlag,
                           );
                         },
                       );
                     } else if (state is ListVehicleLoadFailure) {
-                      return GridView.builder(
-                        padding: EdgeInsets.zero,
-                        shrinkWrap: true,
-                        physics: NeverScrollableScrollPhysics(),
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 10.0,
-                          mainAxisSpacing: 10.0,
-                          childAspectRatio: 0.80,
-                        ),
-                        itemCount: 10,
-                        itemBuilder: (context, index) {
-                          return BuildGridItem(
-                            title: 'Ready',
-                            imagePath: 'assets/svg/ready.svg',
-                            color: Colors.blue,
-                            plate: 'S 6459 TI',
-                            name: 'Siswoyo',
-                          );
-                        },
-                      );
+                      return Text("error");
                     }
                     return Container();
                   },
@@ -231,6 +216,36 @@ class AdminEkspedisiDashboardView extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+String getImagePath(String availability) {
+  switch (availability) {
+    case 'I':
+      return 'assets/svg/iddle.svg';
+    case 'R':
+      return 'assets/svg/ready.svg';
+    case 'D':
+      return 'assets/svg/otw.svg';
+    // case 'L':
+    //   return 'assets/svg/load.svg';
+    default:
+      return 'assets/svg/load.svg'; // Fallback in case no match is found
+  }
+}
+
+String getStatusVehicle(String availability) {
+  switch (availability) {
+    case 'I':
+      return 'Tersedia';
+    case 'R':
+      return 'Siap';
+    case 'D':
+      return 'Kirim';
+    // case 'L':
+    //   return 'Load';
+    default:
+      return 'Muat'; // Fallback in case no match is found
   }
 }
 
@@ -279,6 +294,7 @@ class BuildGridItem extends StatelessWidget {
   final Color color;
   final String plate;
   final String name;
+  final String activeFlag;
 
   const BuildGridItem({
     super.key,
@@ -287,26 +303,36 @@ class BuildGridItem extends StatelessWidget {
     required this.color,
     required this.plate,
     required this.name,
+    required this.activeFlag,
   });
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
-        showDialog(
-          context: context,
-          builder: (BuildContext context) {
-            return ConfirmationDialog(
-              question: 'Apakah Anda ingin mengaktifkan kendaraan',
-              yesText: 'Ya',
-              noText: 'Tidak',
-              onYesPressed: () {},
-              onNoPressed: () {
-                print('Tombol Tidak ditekan');
-              },
-            );
-          },
-        );
+        if (activeFlag == "Y") {
+          showDialog(
+            context: context,
+            builder: (BuildContext context) {
+              return ConfirmationDialog(
+                question: 'Apakah Anda ingin mengaktifkan kendaraan',
+                yesText: 'Ya',
+                noText: 'Tidak',
+                onYesPressed: () {},
+                onNoPressed: () {
+                  print('Tombol Tidak ditekan');
+                },
+              );
+            },
+          );
+        } else if (activeFlag == "N") {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Driver dibanned'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
       },
       child: Container(
         decoration: BoxDecoration(
