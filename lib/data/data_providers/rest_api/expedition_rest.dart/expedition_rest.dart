@@ -23,7 +23,7 @@ class ExpeditionRest {
       final response = await http.post("api/viva/exp_vhc/getExpVhclogin");
       if (response.statusCode == 200) {
         log('Response body: ${response.data}');
-        final body = json.decode(response.data);
+        final body = response.data;
         final vehicles = List<Vehicle>.from(
           body['data'].map((e) {
             return Vehicle.fromMap(e);

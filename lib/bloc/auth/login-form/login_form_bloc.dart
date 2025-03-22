@@ -1,14 +1,14 @@
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:vivasuperapps/data/repository/auth_repository.dart';
 
-import '../../../data/data_providers/rest_api/auth_rest.dart';
 import '../../../models/user.dart';
 
 part 'login_form_event.dart';
 part 'login_form_state.dart';
 
 class LoginFormBloc extends Bloc<LoginFormEvent, LoginFormState> {
-  final AuthRest authRest;
+  final AuthRepository authRest;
 
   LoginFormBloc(this.authRest) : super(LoginFormInitial()) {
     on<LoginFormSubmitted>((event, emit) async {
@@ -30,19 +30,19 @@ class LoginFormBloc extends Bloc<LoginFormEvent, LoginFormState> {
       );
     });
 
-    on<LoginFormLogout>((event, emit) async {
-      emit(LoginFormLoading());
+    //     on<LoginFormLogout>((event, emit) async {
+    //       emit(LoginFormLoading());
 
-      final result = await authRest.logout();
+    //       final result = await authRest.logout();
 
-      result.fold(
-        (error) {
-          emit(LoginFormError(message: error.message!));
-        },
-        (_) {
-          emit(LoginFormInitial());
-        },
-      );
-    });
+    //       result.fold(
+    //         (error) {
+    //           emit(LoginFormError(message: error.message!));
+    //         },
+    //         (_) {
+    //           emit(LoginFormInitial());
+    //         },
+    //       );
+    //     });
   }
 }
