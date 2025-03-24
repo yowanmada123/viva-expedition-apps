@@ -27,7 +27,7 @@ class AuthRepository {
       },
       (auth) {
         authSharedPref.write(auth.toJson());
-        return right(auth);
+        return Right(auth);
       },
     );
   }
