@@ -1,7 +1,17 @@
 part of 'list_vehicle_bloc.dart';
 
-sealed class ListVehicleEvent {}
+sealed class ListVehicleEvent extends Equatable {
+  final String userId;
+  const ListVehicleEvent({required this.userId});
 
-final class StartLongPollingListVehicle extends ListVehicleEvent {}
+  @override
+  List<Object> get props => [];
+}
 
-final class LoadListVehicle extends ListVehicleEvent {}
+final class StartLongPollingListVehicle extends ListVehicleEvent {
+  const StartLongPollingListVehicle({required super.userId});
+}
+
+final class LoadListVehicle extends ListVehicleEvent {
+  const LoadListVehicle({required super.userId});
+}

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:vivakencanaekspedisi/models/user.dart';
 import 'package:vivakencanaekspedisi/models/vehicle.dart';
 
 import '../../bloc/auth/authentication/authentication_bloc.dart';
@@ -45,13 +46,18 @@ class AdminEkspedisiDashboardView extends StatefulWidget {
 class _AdminEkspedisiDashboardViewState
     extends State<AdminEkspedisiDashboardView> {
   Timer? _timer;
+  late final User user;
 
   @override
   void initState() {
-    context.read<ListVehicleBloc>().add(LoadListVehicle());
+    final authState = context.read<AuthenticationBloc>().state as Authenticated;
+    user = authState.user;
+    context.read<ListVehicleBloc>().add(LoadListVehicle(userId: user.userID));
     _timer?.cancel();
     _timer = Timer.periodic(Duration(seconds: 5), (timer) async {
-      context.read<ListVehicleBloc>().add(StartLongPollingListVehicle());
+      context.read<ListVehicleBloc>().add(
+        StartLongPollingListVehicle(userId: user.userID),
+      );
     });
 
     super.initState();
@@ -464,6 +470,8 @@ class BuildGridItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () async {
+        final authState =
+            context.read<AuthenticationBloc>().state as Authenticated;
         if (!vehicle.isBanned) {
           final listVehicleBloc = context.read<ListVehicleBloc>();
           final reload = await showDialog<bool>(
@@ -487,7 +495,9 @@ class BuildGridItem extends StatelessWidget {
 
           if (reload != null) {
             if (reload) {
-              context.read<ListVehicleBloc>().add(LoadListVehicle());
+              context.read<ListVehicleBloc>().add(
+                LoadListVehicle(userId: authState.user.userID),
+              );
               ScaffoldMessenger.of(
                 context,
               ).showSnackBar(SnackBar(content: Text("Update Success")));

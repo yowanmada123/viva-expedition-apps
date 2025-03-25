@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc/bloc.dart';
+import 'package:equatable/equatable.dart';
 
 import '../../../data/repository/expedition_repository.dart';
 import '../../../models/vehicle.dart';
@@ -36,7 +37,7 @@ class ListVehicleBloc extends Bloc<ListVehicleEvent, ListVehicleState> {
 
   Future<void> _fetchListVehicles(Emitter<ListVehicleState> emit) async {
     final currentDataVehicle = state.vehicles;
-    final res = await expeditionRepository.getVehicles();
+    final res = await expeditionRepository.getVehicles(userId: '');
     res.fold(
       (exception) {
         emit(ListVehicleLoadFailure(vehicles: currentDataVehicle));
