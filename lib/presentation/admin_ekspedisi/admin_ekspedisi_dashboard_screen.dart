@@ -5,11 +5,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:vivasuperapps/models/vehicle.dart';
 
+import '../../bloc/auth/authentication/authentication_bloc.dart';
 import '../../bloc/auth/logout/logout_bloc.dart';
 import '../../bloc/expedition/list-vehicle/list_vehicle_bloc.dart';
 import '../../bloc/expedition/update-vehicle-status/update_vehicle_status_bloc.dart';
 import '../../data/repository/auth_repository.dart';
 import '../../data/repository/expedition_repository.dart';
+import '../widgets/base_pop_up.dart';
 
 class AdminEkspedisiDashboardScreen extends StatelessWidget {
   const AdminEkspedisiDashboardScreen({super.key});
@@ -51,9 +53,14 @@ class _AdminEkspedisiDashboardViewState
     _timer = Timer.periodic(Duration(seconds: 5), (timer) async {
       context.read<ListVehicleBloc>().add(StartLongPollingListVehicle());
     });
-    //
 
     super.initState();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -74,26 +81,89 @@ class _AdminEkspedisiDashboardViewState
                     context,
                   ).showSnackBar(SnackBar(content: Text("Logout Not Success")));
                 } else if (state is LogoutSuccess) {
-                  // BlocProvider.of<AuthenticationBloc>(context).add(
-                  //   SetAuthenticationStatus(
-                  //     isAuthenticated: true,
-                  //     user: state.user,
-                  //   ),
-                  // );
+                  BlocProvider.of<AuthenticationBloc>(
+                    context,
+                  ).add(SetAuthenticationStatus(isAuthenticated: false));
                 }
               },
               builder: (context, state) {
                 return GestureDetector(
                   onTap: () {
-                    if (state is! LogoutLoading) {
-                      context.read<LogoutBloc>().add(LogoutPressed());
-                    }
+                    showDialog<bool>(
+                      context: context,
+                      builder: (BuildContext childContext) {
+                        return BasePopUpDialog(
+                          noText: "Tidak",
+                          yesText: "Ya",
+                          onNoPressed: () {},
+                          onYesPressed: () {
+                            if (state is! LogoutLoading) {
+                              context.read<LogoutBloc>().add(LogoutPressed());
+                            }
+                          },
+                          question:
+                              "Apakah Anda yakin ingin keluar dari aplikasi?",
+                        );
+                      },
+                    );
                   },
                   child: Icon(Icons.logout, color: Colors.white),
                 );
               },
             ),
           ),
+          // Padding(
+          //   padding: const EdgeInsets.only(right: 16.0),
+          //   child: BlocListener<LogoutBloc, LogoutState>(
+          //     listener: (context, state) {
+          //       if (state is LogoutFailure) {
+          //         ScaffoldMessenger.of(
+          //           context,
+          //         ).showSnackBar(SnackBar(content: Text("Logout Not Success")));
+          //       } else if (state is LogoutSuccess) {
+          //         BlocProvider.of<AuthenticationBloc>(
+          //           context,
+          //         ).add(SetAuthenticationStatus(isAuthenticated: false));
+          //       }
+          //     },
+          //     child: GestureDetector(
+          //       onTap: () {
+          //         final logoutBloc = context.read<LogoutBloc>();
+          //         showDialog<bool>(
+          //           context: context,
+          //           builder: (BuildContext context) {
+          //             return BlocProvider.value(
+          //               value: logoutBloc,
+          //               child: Builder(
+          //                 builder: (context) {
+          //                   return BlocBuilder<LogoutBloc, LogoutState>(
+          //                     builder: (context, state) {
+          //                       return BasePopUpDialog(
+          //                         noText: "Tidak",
+          //                         yesText: "Ya",
+          //                         onNoPressed: () {},
+          //                         onYesPressed: () {
+          //                           if (state is! LogoutLoading) {
+          //                             context.read<LogoutBloc>().add(
+          //                               LogoutPressed(),
+          //                             );
+          //                           }
+          //                         },
+          //                         question:
+          //                             "Apakah Anda yakin ingin keluar dari aplikasi?",
+          //                       );
+          //                     },
+          //                   );
+          //                 },
+          //               ),
+          //             );
+          //           },
+          //         );
+          //       },
+          //       child: Icon(Icons.logout, color: Colors.white),
+          //     ),
+          //   ),
+          // ),
         ],
         backgroundColor: Theme.of(context).primaryColor,
       ),
@@ -110,7 +180,7 @@ class _AdminEkspedisiDashboardViewState
                     children: [
                       Center(
                         child: Container(
-                          padding: EdgeInsets.all(16.0),
+                          padding: EdgeInsets.symmetric(vertical: 16.0),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(20),
@@ -122,46 +192,61 @@ class _AdminEkspedisiDashboardViewState
                               ),
                             ],
                           ),
-                          child: Column(
-                            children: [
-                              Row(
+                          child: BlocBuilder<ListVehicleBloc, ListVehicleState>(
+                            builder: (context, state) {
+                              return Row(
                                 mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                                    MainAxisAlignment.spaceAround,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  BuildSection(
-                                    title: 'Left Section',
-                                    color: Colors.blue,
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      BuildSection(
+                                        title: 'Tersedia',
+                                        color: Color(0xffD9D9D9),
+                                        value: state.iddleVehicleCount,
+                                      ),
+                                      SizedBox(height: 16.0),
+                                      BuildSection(
+                                        title: 'Kirim',
+                                        color: Color(0xff1700E5),
+                                        value: state.deliveryVehicleCount,
+                                      ),
+                                    ],
                                   ),
-                                  BuildSection(
-                                    title: 'Center Section',
-                                    color: Colors.green,
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      BuildSection(
+                                        title: 'Siap',
+                                        color: Color(0xff66ED12),
+                                        value: state.readyVehicleCount,
+                                      ),
+                                      SizedBox(height: 16.0),
+                                      BuildSection(
+                                        title: 'Blokir',
+                                        color: Color(0xffFF0000),
+                                        value: state.bannedVehicleCount,
+                                      ),
+                                    ],
                                   ),
-                                  BuildSection(
-                                    title: 'Right Section',
-                                    color: Colors.red,
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      BuildSection(
+                                        title: 'Muat',
+                                        color: Color(0xffFFD301),
+                                        value: state.iddleVehicleCount,
+                                      ),
+                                    ],
                                   ),
                                 ],
-                              ),
-                              SizedBox(height: 20),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  BuildSection(
-                                    title: 'Left Section',
-                                    color: Colors.orange,
-                                  ),
-                                  BuildSection(
-                                    title: 'Center Section',
-                                    color: Colors.purple,
-                                  ),
-                                  BuildSection(
-                                    title: 'Right Section',
-                                    color: Colors.yellow,
-                                  ),
-                                ],
-                              ),
-                            ],
+                              );
+                            },
                           ),
                         ),
                       ),
@@ -237,7 +322,8 @@ class _AdminEkspedisiDashboardViewState
                   builder: (context, state) {
                     if (state is ListVehicleLoading) {
                       return Center(child: CircularProgressIndicator());
-                    } else if (state is ListVehicleLoadSuccess) {
+                    } else if (state is ListVehicleLoadSuccess ||
+                        state is ListVehicleLoadFailure) {
                       return GridView.builder(
                         padding: EdgeInsets.zero,
                         shrinkWrap: true,
@@ -253,8 +339,6 @@ class _AdminEkspedisiDashboardViewState
                           return BuildGridItem(vehicle: state.vehicles[index]);
                         },
                       );
-                    } else if (state is ListVehicleLoadFailure) {
-                      return Text("error");
                     }
                     return Container();
                   },
@@ -295,7 +379,7 @@ String getStatusVehicle(Vehicle vehicle) {
     } else if (vehicle.isLoading) {
       return 'Muat';
     } else if (vehicle.isReady) {
-      return 'Ready';
+      return 'Siap';
     } else {
       return "-";
     }
@@ -325,12 +409,19 @@ Color getStatusColor(Vehicle vehicle) {
 class BuildSection extends StatelessWidget {
   final String title;
   final Color color;
+  final int value;
 
-  const BuildSection({super.key, required this.title, required this.color});
+  const BuildSection({
+    super.key,
+    required this.title,
+    required this.color,
+    required this.value,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisAlignment: MainAxisAlignment.start,
       children: [
         Container(
           padding: EdgeInsets.all(10),
@@ -345,15 +436,18 @@ class BuildSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Title',
+              title,
               style: TextStyle(
                 fontFamily: "FE-Font",
                 fontSize: 10,
                 color: Colors.grey,
               ),
             ),
-            SizedBox(height: 5),
-            Text("120", style: Theme.of(context).textTheme.displaySmall),
+            SizedBox(height: 2),
+            Text(
+              value.toString(),
+              style: Theme.of(context).textTheme.displaySmall,
+            ),
           ],
         ),
       ],
@@ -515,7 +609,7 @@ class ConfirmationDialog extends StatelessWidget {
           if (vehicle.isIdle) ...[
             TextButton(
               child: Text(
-                "No",
+                "Tidak",
                 style: TextStyle(
                   fontFamily: "Poppins",
                   fontSize: 12,
@@ -543,7 +637,7 @@ class ConfirmationDialog extends StatelessWidget {
                 } else {
                   return TextButton(
                     child: Text(
-                      "Yes",
+                      "Ya",
                       style: TextStyle(
                         fontFamily: "Poppins",
                         fontSize: 12,

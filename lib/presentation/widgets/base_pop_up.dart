@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-class ConfirmationDialog extends StatelessWidget {
+class BasePopUpDialog extends StatelessWidget {
   final String question;
   final String yesText;
   final String noText;
   final VoidCallback onYesPressed;
   final VoidCallback onNoPressed;
 
-  const ConfirmationDialog({
+  const BasePopUpDialog({
     super.key,
     required this.question,
     required this.yesText,
