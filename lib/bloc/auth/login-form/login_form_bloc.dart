@@ -1,6 +1,6 @@
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
-import 'package:vivasuperapps/data/repository/auth_repository.dart';
+import 'package:vivakencanaekspedisi/data/repository/auth_repository.dart';
 
 import '../../../models/user.dart';
 

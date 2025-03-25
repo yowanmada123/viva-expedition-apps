@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:vivasuperapps/models/vehicle.dart';
+import 'package:vivakencanaekspedisi/models/vehicle.dart';
 
 import '../../bloc/auth/authentication/authentication_bloc.dart';
 import '../../bloc/auth/logout/logout_bloc.dart';
@@ -590,10 +590,10 @@ class ConfirmationDialog extends StatelessWidget {
     String message = "";
     if (!vehicle.isBanned && vehicle.isIdle) {
       message =
-          "Apakah Anda ingin mengaktifkan kendaraan dengan plat ${vehicle.expDescr} plat nomor ${vehicle.vehicleID}";
+          "Apakah Anda ingin mengaktifkan kendaraan dengan pengemudi ${vehicle.expDescr}, plat nomor ${vehicle.vehicleID}";
     } else {
       message =
-          "Kendaraan dengan plat ${vehicle.expDescr} plat nomor ${vehicle.vehicleID}";
+          "Kendaraan dengan pengemudi ${vehicle.expDescr}, plat nomor ${vehicle.vehicleID}";
     }
     return AlertDialog(
       title: Text(

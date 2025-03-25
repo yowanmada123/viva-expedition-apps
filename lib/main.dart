@@ -5,7 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:vivasuperapps/presentation/login/login_form_screen.dart';
+import 'package:vivakencanaekspedisi/presentation/login/login_form_screen.dart';
 
 import 'bloc/auth/authentication/authentication_bloc.dart';
 import 'data/data_providers/rest_api/auth_rest.dart';
@@ -71,7 +71,6 @@ void main() async {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return ScreenUtilInit(
@@ -80,7 +79,7 @@ class MyApp extends StatelessWidget {
       builder:
           (context, widget) => MaterialApp(
             debugShowCheckedModeBanner: false,
-            title: 'VIVA Super Apps',
+            title: 'Viva Kencana Ekspedisi',
             theme: ThemeData(
               colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
               primaryColor: Color(0xff1E4694),
