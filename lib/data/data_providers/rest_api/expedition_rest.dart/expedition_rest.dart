@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:developer';
 
 import 'package:dartz/dartz.dart';
@@ -20,7 +19,7 @@ class ExpeditionRest {
       log(
         'Request to https://v2.kencana.org/api/viva/exp_vhc/getExpVhclogin (POST)',
       );
-      final response = await http.post("api/viva/exp_vhc/getExpVhclogin");
+      final response = await http.post("api/viva/exp_vhc/getExpVhc");
       if (response.statusCode == 200) {
         log('Response body: ${response.data}');
         final body = response.data;

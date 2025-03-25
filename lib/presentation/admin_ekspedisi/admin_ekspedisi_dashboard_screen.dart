@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:vivasuperapps/models/vehicle.dart';
 
+import '../../bloc/auth/logout/logout_bloc.dart';
 import '../../bloc/expedition/list-vehicle/list_vehicle_bloc.dart';
+import '../../bloc/expedition/update-vehicle-status/update_vehicle_status_bloc.dart';
+import '../../data/repository/auth_repository.dart';
 import '../../data/repository/expedition_repository.dart';
-import '../widgets/confirmation_dialog.dart';
 
 class AdminEkspedisiDashboardScreen extends StatelessWidget {
   const AdminEkspedisiDashboardScreen({super.key});
@@ -12,29 +17,84 @@ class AdminEkspedisiDashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final expeditionRepository = context.read<ExpeditionRepository>();
-
-    return BlocProvider(
-      create:
-          (context) =>
-              ListVehicleBloc(expeditionRepository: expeditionRepository),
+    final authRepository = context.read<AuthRepository>();
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create:
+              (context) =>
+                  ListVehicleBloc(expeditionRepository: expeditionRepository),
+        ),
+        BlocProvider(create: (context) => LogoutBloc(authRepository)),
+      ],
       child: const AdminEkspedisiDashboardView(),
     );
   }
 }
 
-class AdminEkspedisiDashboardView extends StatelessWidget {
+class AdminEkspedisiDashboardView extends StatefulWidget {
   const AdminEkspedisiDashboardView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    context.read<ListVehicleBloc>().add(LoadListVehicle());
+  State<AdminEkspedisiDashboardView> createState() =>
+      _AdminEkspedisiDashboardViewState();
+}
 
+class _AdminEkspedisiDashboardViewState
+    extends State<AdminEkspedisiDashboardView> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    context.read<ListVehicleBloc>().add(LoadListVehicle());
+    _timer?.cancel();
+    _timer = Timer.periodic(Duration(seconds: 5), (timer) async {
+      context.read<ListVehicleBloc>().add(StartLongPollingListVehicle());
+    });
+    //
+
+    super.initState();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Admin Driver',
+          'Admin Ekspedisi',
           style: Theme.of(context).textTheme.headlineLarge,
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: BlocConsumer<LogoutBloc, LogoutState>(
+              listener: (context, state) {
+                if (state is LogoutFailure) {
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text("Logout Not Success")));
+                } else if (state is LogoutSuccess) {
+                  // BlocProvider.of<AuthenticationBloc>(context).add(
+                  //   SetAuthenticationStatus(
+                  //     isAuthenticated: true,
+                  //     user: state.user,
+                  //   ),
+                  // );
+                }
+              },
+              builder: (context, state) {
+                return GestureDetector(
+                  onTap: () {
+                    if (state is! LogoutLoading) {
+                      context.read<LogoutBloc>().add(LogoutPressed());
+                    }
+                  },
+                  child: Icon(Icons.logout, color: Colors.white),
+                );
+              },
+            ),
+          ),
+        ],
         backgroundColor: Theme.of(context).primaryColor,
       ),
       backgroundColor: Theme.of(context).hintColor,
@@ -56,7 +116,7 @@ class AdminEkspedisiDashboardView extends StatelessWidget {
                             borderRadius: BorderRadius.circular(20),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.grey.withOpacity(0.3),
+                                color: Colors.grey.withValues(alpha: 0.3),
                                 blurRadius: 5,
                                 offset: Offset(0, 2),
                               ),
@@ -116,7 +176,7 @@ class AdminEkspedisiDashboardView extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(10),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.grey.withOpacity(0.2),
+                                    color: Colors.grey.withValues(alpha: 0.2),
                                     blurRadius: 5,
                                     offset: Offset(0, 2),
                                   ),
@@ -190,18 +250,7 @@ class AdminEkspedisiDashboardView extends StatelessWidget {
                         ),
                         itemCount: state.vehicles.length,
                         itemBuilder: (context, index) {
-                          return BuildGridItem(
-                            title: getStatusVehicle(
-                              state.vehicles[index].availability,
-                            ),
-                            imagePath: getImagePath(
-                              state.vehicles[index].availability,
-                            ),
-                            color: Colors.blue,
-                            plate: state.vehicles[index].vehicleID,
-                            name: state.vehicles[index].expDescr,
-                            activeFlag: state.vehicles[index].activeFlag,
-                          );
+                          return BuildGridItem(vehicle: state.vehicles[index]);
                         },
                       );
                     } else if (state is ListVehicleLoadFailure) {
@@ -219,33 +268,57 @@ class AdminEkspedisiDashboardView extends StatelessWidget {
   }
 }
 
-String getImagePath(String availability) {
-  switch (availability) {
-    case 'I':
-      return 'assets/svg/iddle.svg';
-    case 'R':
-      return 'assets/svg/ready.svg';
-    case 'D':
+String getImagePath(Vehicle vehicle) {
+  if (!vehicle.isBanned) {
+    if (vehicle.isDelivery) {
       return 'assets/svg/otw.svg';
-    // case 'L':
-    //   return 'assets/svg/load.svg';
-    default:
-      return 'assets/svg/load.svg'; // Fallback in case no match is found
+    } else if (vehicle.isIdle) {
+      return 'assets/svg/iddle.svg';
+    } else if (vehicle.isLoading) {
+      return 'assets/svg/load.svg';
+    } else if (vehicle.isReady) {
+      return 'assets/svg/ready.svg';
+    } else {
+      return 'assets/svg/na.svg';
+    }
+  } else {
+    return 'assets/svg/ban.svg';
   }
 }
 
-String getStatusVehicle(String availability) {
-  switch (availability) {
-    case 'I':
-      return 'Tersedia';
-    case 'R':
-      return 'Siap';
-    case 'D':
+String getStatusVehicle(Vehicle vehicle) {
+  if (!vehicle.isBanned) {
+    if (vehicle.isDelivery) {
       return 'Kirim';
-    // case 'L':
-    //   return 'Load';
-    default:
-      return 'Muat'; // Fallback in case no match is found
+    } else if (vehicle.isIdle) {
+      return 'Tersedia';
+    } else if (vehicle.isLoading) {
+      return 'Muat';
+    } else if (vehicle.isReady) {
+      return 'Ready';
+    } else {
+      return "-";
+    }
+  } else {
+    return 'Blokir';
+  }
+}
+
+Color getStatusColor(Vehicle vehicle) {
+  if (!vehicle.isBanned) {
+    if (vehicle.isDelivery) {
+      return Color(0xff1700E5);
+    } else if (vehicle.isIdle) {
+      return Color(0xffD9D9D9);
+    } else if (vehicle.isLoading) {
+      return Color(0xffFFD301);
+    } else if (vehicle.isReady) {
+      return Color(0xff66ED12);
+    } else {
+      return Color.fromARGB(255, 88, 88, 88);
+    }
+  } else {
+    return Color(0xffFF0000);
   }
 }
 
@@ -289,49 +362,47 @@ class BuildSection extends StatelessWidget {
 }
 
 class BuildGridItem extends StatelessWidget {
-  final String title;
-  final String imagePath;
-  final Color color;
-  final String plate;
-  final String name;
-  final String activeFlag;
+  final Vehicle vehicle;
 
-  const BuildGridItem({
-    super.key,
-    required this.title,
-    required this.imagePath,
-    required this.color,
-    required this.plate,
-    required this.name,
-    required this.activeFlag,
-  });
+  const BuildGridItem({super.key, required this.vehicle});
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {
-        if (activeFlag == "Y") {
-          showDialog(
+      onTap: () async {
+        if (!vehicle.isBanned) {
+          final listVehicleBloc = context.read<ListVehicleBloc>();
+          final reload = await showDialog<bool>(
             context: context,
             builder: (BuildContext context) {
-              return ConfirmationDialog(
-                question: 'Apakah Anda ingin mengaktifkan kendaraan',
-                yesText: 'Ya',
-                noText: 'Tidak',
-                onYesPressed: () {},
-                onNoPressed: () {
-                  print('Tombol Tidak ditekan');
-                },
+              final ExpeditionRepository expeditionRepository = context.read();
+              return MultiBlocProvider(
+                providers: [
+                  BlocProvider(
+                    create:
+                        (context) => UpdateVehicleStatusBloc(
+                          expeditionRepository: expeditionRepository,
+                        ),
+                  ),
+                  BlocProvider.value(value: listVehicleBloc),
+                ],
+                child: ConfirmationDialog(vehicle: vehicle),
               );
             },
           );
-        } else if (activeFlag == "N") {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Driver dibanned'),
-              duration: Duration(seconds: 2),
-            ),
-          );
+
+          if (reload != null) {
+            if (reload) {
+              context.read<ListVehicleBloc>().add(LoadListVehicle());
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text("Update Success")));
+            } else {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text("Update Gagal")));
+            }
+          }
         }
       },
       child: Container(
@@ -340,7 +411,7 @@ class BuildGridItem extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           boxShadow: [
             BoxShadow(
-              color: Colors.grey.withOpacity(0.3),
+              color: Colors.grey.withValues(alpha: 0.3),
               blurRadius: 5,
               offset: Offset(0, 2),
             ),
@@ -353,20 +424,28 @@ class BuildGridItem extends StatelessWidget {
               right: 10,
               child: Row(
                 children: [
-                  Text(title, style: Theme.of(context).textTheme.displaySmall),
+                  Text(
+                    getStatusVehicle(vehicle),
+                    style: Theme.of(context).textTheme.displaySmall,
+                  ),
                   SizedBox(width: 5),
                   Container(
                     padding: EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: color,
+                      color: getStatusColor(vehicle),
                       borderRadius: BorderRadius.circular(5),
                     ),
                   ),
                 ],
               ),
             ),
-
-            Center(child: SvgPicture.asset(imagePath, width: 80, height: 80)),
+            Center(
+              child: SvgPicture.asset(
+                getImagePath(vehicle),
+                width: 80,
+                height: 70,
+              ),
+            ),
             Positioned(
               bottom: 15,
               left: 10,
@@ -374,13 +453,19 @@ class BuildGridItem extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    plate,
+                    vehicle.vehicleID,
                     style: TextStyle(color: Colors.black, fontSize: 14),
                   ),
                   SizedBox(height: 5),
                   Text(
-                    name,
-                    style: TextStyle(color: Colors.black, fontSize: 14),
+                    // vehicle.driverName.isEmpty ? "" : vehicle.driverName,
+                    vehicle.expDescr,
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontSize: 14,
+                      fontFamily: 'Poppins',
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
@@ -397,6 +482,86 @@ class BuildGridItem extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class ConfirmationDialog extends StatelessWidget {
+  final Vehicle vehicle;
+
+  const ConfirmationDialog({super.key, required this.vehicle});
+
+  @override
+  Widget build(BuildContext context) {
+    String message = "";
+    if (!vehicle.isBanned && vehicle.isIdle) {
+      message =
+          "Apakah Anda ingin mengaktifkan kendaraan dengan plat ${vehicle.expDescr} plat nomor ${vehicle.vehicleID}";
+    } else {
+      message =
+          "Kendaraan dengan plat ${vehicle.expDescr} plat nomor ${vehicle.vehicleID}";
+    }
+    return AlertDialog(
+      title: Text(
+        (!vehicle.isBanned)
+            ? (vehicle.isIdle)
+                ? 'Konfirmasi'
+                : 'Informasi'
+            : 'Informasi',
+      ),
+      content: Text(message, style: Theme.of(context).textTheme.labelMedium),
+      actions: <Widget>[
+        if (!vehicle.isBanned) ...[
+          if (vehicle.isIdle) ...[
+            TextButton(
+              child: Text(
+                "No",
+                style: TextStyle(
+                  fontFamily: "Poppins",
+                  fontSize: 12,
+                  color: Theme.of(context).primaryColor,
+                ),
+              ),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+
+            BlocConsumer<UpdateVehicleStatusBloc, UpdateVehicleStatusState>(
+              listener: (context, state) {
+                if (state is UpdateVehicleStatusSuccess) {
+                  Navigator.of(context).pop(true);
+                } else if (state is UpdateVehicleStatusFailure) {
+                  Navigator.of(context).pop(false);
+                }
+              },
+              builder: (context, state) {
+                if (state is UpdateVehicleStatusLoading) {
+                  return CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  );
+                } else {
+                  return TextButton(
+                    child: Text(
+                      "Yes",
+                      style: TextStyle(
+                        fontFamily: "Poppins",
+                        fontSize: 12,
+                        color: Theme.of(context).primaryColor,
+                      ),
+                    ),
+                    onPressed: () {
+                      context.read<UpdateVehicleStatusBloc>().add(
+                        UpdateVehicleToReady(vehicleID: vehicle.vehicleID),
+                      );
+                    },
+                  );
+                }
+              },
+            ),
+          ],
+        ],
+      ],
     );
   }
 }

@@ -99,7 +99,7 @@ class Vehicle {
   factory Vehicle.fromMap(Map<String, dynamic> map) {
     return Vehicle(
       expID: map['exp_id'] as String,
-      vehicleID: map['vehicleID'] as String,
+      vehicleID: map['vehicle_id'] as String,
       vehicleType: map['vehicle_type'] as String,
       activeFlag: map['active_flag'] as String,
       remark: map['remark'] as String,

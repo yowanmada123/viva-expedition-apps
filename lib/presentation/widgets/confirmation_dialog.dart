@@ -8,13 +8,13 @@ class ConfirmationDialog extends StatelessWidget {
   final VoidCallback onNoPressed;
 
   const ConfirmationDialog({
-    Key? key,
+    super.key,
     required this.question,
     required this.yesText,
     required this.noText,
     required this.onYesPressed,
     required this.onNoPressed,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

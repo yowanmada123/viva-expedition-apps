@@ -1,9 +1,7 @@
-import 'dart:convert';
 import 'dart:developer';
 
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
-import 'package:http/http.dart';
 
 import '../../../models/auth.dart';
 import '../../../models/errors/custom_exception.dart';

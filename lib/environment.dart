@@ -4,8 +4,8 @@ class Environment {
   static const apiPath = 'https://v2.kencana.org/';
   static BaseOptions dioBaseOptions = BaseOptions(
     baseUrl: apiPath,
-    connectTimeout: Duration(milliseconds: 5000),
-    receiveTimeout: Duration(milliseconds: 3000),
+    connectTimeout: Duration(milliseconds: 10000),
+    receiveTimeout: Duration(milliseconds: 10000),
     contentType: 'application/json',
   );
 }

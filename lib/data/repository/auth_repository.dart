@@ -31,4 +31,17 @@ class AuthRepository {
       },
     );
   }
+
+  Future<Either<CustomException, void>> logout() async {
+    final res = await authRest.logout();
+    return res.fold(
+      (exception) {
+        return Left(exception);
+      },
+      (auth) {
+        authSharedPref.clear();
+        return Right(null);
+      },
+    );
+  }
 }
