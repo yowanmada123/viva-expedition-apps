@@ -5,7 +5,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:vivakencanaekspedisi/presentation/login/login_form_screen.dart';
 
 import 'bloc/auth/authentication/authentication_bloc.dart';
 import 'data/data_providers/rest_api/auth_rest.dart';
@@ -17,6 +16,7 @@ import 'data/repository/expedition_repository.dart';
 import 'environment.dart';
 import 'presentation/admin_ekspedisi/admin_ekspedisi_dashboard_screen.dart';
 import 'presentation/driver/driver_dashboard_screen.dart';
+import 'presentation/login/login_form_screen.dart';
 import 'utils/interceptors/dio_request_token_interceptor.dart';
 
 void main() async {
@@ -126,8 +126,9 @@ class MyApp extends StatelessWidget {
             home: BlocBuilder<AuthenticationBloc, AuthenticationState>(
               builder: (context, state) {
                 if (state is Authenticated) {
-                  //TODO: check yang login apakah admin atau driver
+                  // TODO: check yang login apakah admin atau driver
                   final user = state.user;
+                  // USAGE: if (user.isAdmin) or if (user.isDriver)
                   if (true) {
                     return AdminEkspedisiDashboardScreen();
                   } else if (true) {
