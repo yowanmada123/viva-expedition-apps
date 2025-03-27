@@ -562,8 +562,9 @@ class BuildGridItem extends StatelessWidget {
                   ),
                   SizedBox(height: 5),
                   Text(
-                    // vehicle.driverName.isEmpty ? "" : vehicle.driverName,
-                    vehicle.expDescr,
+                    vehicle.driverName.trim().isEmpty
+                        ? vehicle.expDescr
+                        : vehicle.driverName.trim(),
                     style: TextStyle(
                       color: Colors.black,
                       fontSize: 14,
