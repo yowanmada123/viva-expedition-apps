@@ -1,4 +1,4 @@
-part of 'logout_cubit.dart';
+part of 'logout_bloc.dart';
 
 sealed class LogoutState extends Equatable {
   const LogoutState();
@@ -8,3 +8,9 @@ sealed class LogoutState extends Equatable {
 }
 
 final class LogoutInitial extends LogoutState {}
+
+final class LogoutLoading extends LogoutState {}
+
+final class LogoutSuccess extends LogoutState {}
+
+final class LogoutFailure extends LogoutState {}

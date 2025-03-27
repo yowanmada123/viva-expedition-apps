@@ -4,13 +4,28 @@ import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
 
 import '../../bloc/auth/authentication/authentication_bloc.dart';
 import '../../bloc/auth/login-form/login_form_bloc.dart';
+import '../../data/repository/auth_repository.dart';
 
 class LoginFormScreen extends StatelessWidget {
+  const LoginFormScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final authRepository = context.read<AuthRepository>();
+
+    return BlocProvider(
+      create: (context) => LoginFormBloc(authRepository),
+      child: LoginFormView(),
+    );
+  }
+}
+
+class LoginFormView extends StatelessWidget {
   final TextEditingController usernameController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final TextEditingController shifController = TextEditingController();
 
-  LoginFormScreen({super.key});
+  LoginFormView({super.key});
 
   @override
   Widget build(BuildContext context) {

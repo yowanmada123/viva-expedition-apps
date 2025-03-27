@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:developer';
 
 import 'package:dartz/dartz.dart';
@@ -13,17 +12,22 @@ class ExpeditionRest {
 
   ExpeditionRest(this.http);
 
-  Future<Either<CustomException, List<Vehicle>>> getVehicles() async {
+  Future<Either<CustomException, List<Vehicle>>> getVehicles({
+    required String userId,
+  }) async {
     try {
       http.options.headers['requiresToken'] = true;
-
+      final body = {'user_id': userId};
       log(
         'Request to https://v2.kencana.org/api/viva/exp_vhc/getExpVhclogin (POST)',
       );
-      final response = await http.post("api/viva/exp_vhc/getExpVhclogin");
+      final response = await http.post(
+        "api/viva/exp_vhc/getExpVhc",
+        data: body,
+      );
       if (response.statusCode == 200) {
         log('Response body: ${response.data}');
-        final body = json.decode(response.data);
+        final body = response.data;
         final vehicles = List<Vehicle>.from(
           body['data'].map((e) {
             return Vehicle.fromMap(e);

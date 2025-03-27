@@ -1,35 +1,182 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:vivakencanaekspedisi/models/user.dart';
+import 'package:vivakencanaekspedisi/models/vehicle.dart';
+
+import '../../bloc/auth/authentication/authentication_bloc.dart';
+import '../../bloc/auth/logout/logout_bloc.dart';
+import '../../bloc/expedition/list-vehicle/list_vehicle_bloc.dart';
+import '../../bloc/expedition/update-vehicle-status/update_vehicle_status_bloc.dart';
+import '../../data/repository/auth_repository.dart';
+import '../../data/repository/expedition_repository.dart';
+import '../widgets/base_pop_up.dart';
 
 class AdminEkspedisiDashboardScreen extends StatelessWidget {
   const AdminEkspedisiDashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final expeditionRepository = context.read<ExpeditionRepository>();
+    final authRepository = context.read<AuthRepository>();
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create:
+              (context) =>
+                  ListVehicleBloc(expeditionRepository: expeditionRepository),
+        ),
+        BlocProvider(create: (context) => LogoutBloc(authRepository)),
+      ],
+      child: const AdminEkspedisiDashboardView(),
+    );
+  }
+}
+
+class AdminEkspedisiDashboardView extends StatefulWidget {
+  const AdminEkspedisiDashboardView({super.key});
+
+  @override
+  State<AdminEkspedisiDashboardView> createState() =>
+      _AdminEkspedisiDashboardViewState();
+}
+
+class _AdminEkspedisiDashboardViewState
+    extends State<AdminEkspedisiDashboardView> {
+  Timer? _timer;
+  late final User user;
+
+  @override
+  void initState() {
+    final authState = context.read<AuthenticationBloc>().state as Authenticated;
+    user = authState.user;
+    context.read<ListVehicleBloc>().add(LoadListVehicle(userId: user.userID));
+    _timer?.cancel();
+    _timer = Timer.periodic(Duration(seconds: 5), (timer) async {
+      context.read<ListVehicleBloc>().add(
+        StartLongPollingListVehicle(userId: user.userID),
+      );
+    });
+
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Admin Driver',
+          'Admin Ekspedisi',
           style: Theme.of(context).textTheme.headlineLarge,
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: BlocConsumer<LogoutBloc, LogoutState>(
+              listener: (context, state) {
+                if (state is LogoutFailure) {
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text("Logout Not Success")));
+                } else if (state is LogoutSuccess) {
+                  BlocProvider.of<AuthenticationBloc>(
+                    context,
+                  ).add(SetAuthenticationStatus(isAuthenticated: false));
+                }
+              },
+              builder: (context, state) {
+                return GestureDetector(
+                  onTap: () {
+                    showDialog<bool>(
+                      context: context,
+                      builder: (BuildContext childContext) {
+                        return BasePopUpDialog(
+                          noText: "Tidak",
+                          yesText: "Ya",
+                          onNoPressed: () {},
+                          onYesPressed: () {
+                            if (state is! LogoutLoading) {
+                              context.read<LogoutBloc>().add(LogoutPressed());
+                            }
+                          },
+                          question:
+                              "Apakah Anda yakin ingin keluar dari aplikasi?",
+                        );
+                      },
+                    );
+                  },
+                  child: Icon(Icons.logout, color: Colors.white),
+                );
+              },
+            ),
+          ),
+          // Padding(
+          //   padding: const EdgeInsets.only(right: 16.0),
+          //   child: BlocListener<LogoutBloc, LogoutState>(
+          //     listener: (context, state) {
+          //       if (state is LogoutFailure) {
+          //         ScaffoldMessenger.of(
+          //           context,
+          //         ).showSnackBar(SnackBar(content: Text("Logout Not Success")));
+          //       } else if (state is LogoutSuccess) {
+          //         BlocProvider.of<AuthenticationBloc>(
+          //           context,
+          //         ).add(SetAuthenticationStatus(isAuthenticated: false));
+          //       }
+          //     },
+          //     child: GestureDetector(
+          //       onTap: () {
+          //         final logoutBloc = context.read<LogoutBloc>();
+          //         showDialog<bool>(
+          //           context: context,
+          //           builder: (BuildContext context) {
+          //             return BlocProvider.value(
+          //               value: logoutBloc,
+          //               child: Builder(
+          //                 builder: (context) {
+          //                   return BlocBuilder<LogoutBloc, LogoutState>(
+          //                     builder: (context, state) {
+          //                       return BasePopUpDialog(
+          //                         noText: "Tidak",
+          //                         yesText: "Ya",
+          //                         onNoPressed: () {},
+          //                         onYesPressed: () {
+          //                           if (state is! LogoutLoading) {
+          //                             context.read<LogoutBloc>().add(
+          //                               LogoutPressed(),
+          //                             );
+          //                           }
+          //                         },
+          //                         question:
+          //                             "Apakah Anda yakin ingin keluar dari aplikasi?",
+          //                       );
+          //                     },
+          //                   );
+          //                 },
+          //               ),
+          //             );
+          //           },
+          //         );
+          //       },
+          //       child: Icon(Icons.logout, color: Colors.white),
+          //     ),
+          //   ),
+          // ),
+        ],
         backgroundColor: Theme.of(context).primaryColor,
       ),
       backgroundColor: Theme.of(context).hintColor,
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
-            // SliverAppBar that disappears when scrolling
-            // SliverAppBar(
-            //   expandedHeight: 200.0, // You can adjust this height
-            //   floating: false,
-            //   pinned: true, // Make the app bar stick to the top
-            //   flexibleSpace: FlexibleSpaceBar(
-            //     title: Text('Custom Layout'),
-            //     background: Container(color: Colors.blueAccent),
-            //   ),
-            // ),
-
-            // SliverList to display sections above the GridView
             SliverList(
               delegate: SliverChildListDelegate([
                 Padding(
@@ -39,58 +186,73 @@ class AdminEkspedisiDashboardScreen extends StatelessWidget {
                     children: [
                       Center(
                         child: Container(
-                          padding: EdgeInsets.all(16.0),
+                          padding: EdgeInsets.symmetric(vertical: 16.0),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(20),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.grey.withOpacity(0.3),
+                                color: Colors.grey.withValues(alpha: 0.3),
                                 blurRadius: 5,
                                 offset: Offset(0, 2),
                               ),
                             ],
                           ),
-                          child: Column(
-                            children: [
-                              Row(
+                          child: BlocBuilder<ListVehicleBloc, ListVehicleState>(
+                            builder: (context, state) {
+                              return Row(
                                 mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                                    MainAxisAlignment.spaceAround,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  BuildSection(
-                                    title: 'Left Section',
-                                    color: Colors.blue,
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      BuildSection(
+                                        title: 'Tersedia',
+                                        color: Color(0xffD9D9D9),
+                                        value: state.iddleVehicleCount,
+                                      ),
+                                      SizedBox(height: 16.0),
+                                      BuildSection(
+                                        title: 'Kirim',
+                                        color: Color(0xff1700E5),
+                                        value: state.deliveryVehicleCount,
+                                      ),
+                                    ],
                                   ),
-                                  BuildSection(
-                                    title: 'Center Section',
-                                    color: Colors.green,
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      BuildSection(
+                                        title: 'Siap',
+                                        color: Color(0xff66ED12),
+                                        value: state.readyVehicleCount,
+                                      ),
+                                      SizedBox(height: 16.0),
+                                      BuildSection(
+                                        title: 'Blokir',
+                                        color: Color(0xffFF0000),
+                                        value: state.bannedVehicleCount,
+                                      ),
+                                    ],
                                   ),
-                                  BuildSection(
-                                    title: 'Right Section',
-                                    color: Colors.red,
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      BuildSection(
+                                        title: 'Muat',
+                                        color: Color(0xffFFD301),
+                                        value: state.iddleVehicleCount,
+                                      ),
+                                    ],
                                   ),
                                 ],
-                              ),
-                              SizedBox(height: 20),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  BuildSection(
-                                    title: 'Left Section',
-                                    color: Colors.orange,
-                                  ),
-                                  BuildSection(
-                                    title: 'Center Section',
-                                    color: Colors.purple,
-                                  ),
-                                  BuildSection(
-                                    title: 'Right Section',
-                                    color: Colors.yellow,
-                                  ),
-                                ],
-                              ),
-                            ],
+                              );
+                            },
                           ),
                         ),
                       ),
@@ -98,17 +260,14 @@ class AdminEkspedisiDashboardScreen extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          // Search section with fixed height
                           Expanded(
                             child: Container(
                               decoration: BoxDecoration(
-                                color: Colors.white, // Set background color
-                                borderRadius: BorderRadius.circular(
-                                  10,
-                                ), // Make it rounded
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(10),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.grey.withOpacity(0.2),
+                                    color: Colors.grey.withValues(alpha: 0.2),
                                     blurRadius: 5,
                                     offset: Offset(0, 2),
                                   ),
@@ -162,28 +321,33 @@ class AdminEkspedisiDashboardScreen extends StatelessWidget {
               ]),
             ),
 
-            // SliverGrid to display grid content
             SliverPadding(
               padding: EdgeInsets.symmetric(horizontal: 8.0),
-              sliver: SliverGrid(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    return BuildGridItem(
-                      title: 'Ready', // Example title text
-                      imagePath: 'assets/svg/ready.svg',
-                      color: Colors.blue,
-                      plate: 'S 6459 TI',
-                      name: 'Siswoyo', // Replace with your image path
-                    );
+              sliver: SliverToBoxAdapter(
+                child: BlocBuilder<ListVehicleBloc, ListVehicleState>(
+                  builder: (context, state) {
+                    if (state is ListVehicleLoading) {
+                      return Center(child: CircularProgressIndicator());
+                    } else if (state is ListVehicleLoadSuccess ||
+                        state is ListVehicleLoadFailure) {
+                      return GridView.builder(
+                        padding: EdgeInsets.zero,
+                        shrinkWrap: true,
+                        physics: NeverScrollableScrollPhysics(),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 10.0,
+                          mainAxisSpacing: 10.0,
+                          childAspectRatio: 0.80,
+                        ),
+                        itemCount: state.vehicles.length,
+                        itemBuilder: (context, index) {
+                          return BuildGridItem(vehicle: state.vehicles[index]);
+                        },
+                      );
+                    }
+                    return Container();
                   },
-                  childCount: 10, // Number of items in the grid
-                ),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2, // Display 2 items per row
-                  crossAxisSpacing: 10.0, // Horizontal space between items
-                  mainAxisSpacing: 10.0, // Vertical space between items
-                  childAspectRatio:
-                      0.80, // Adjust item aspect ratio (width to height)
                 ),
               ),
             ),
@@ -194,15 +358,76 @@ class AdminEkspedisiDashboardScreen extends StatelessWidget {
   }
 }
 
+String getImagePath(Vehicle vehicle) {
+  if (!vehicle.isBanned) {
+    if (vehicle.isDelivery) {
+      return 'assets/svg/otw.svg';
+    } else if (vehicle.isIdle) {
+      return 'assets/svg/iddle.svg';
+    } else if (vehicle.isLoading) {
+      return 'assets/svg/load.svg';
+    } else if (vehicle.isReady) {
+      return 'assets/svg/ready.svg';
+    } else {
+      return 'assets/svg/na.svg';
+    }
+  } else {
+    return 'assets/svg/ban.svg';
+  }
+}
+
+String getStatusVehicle(Vehicle vehicle) {
+  if (!vehicle.isBanned) {
+    if (vehicle.isDelivery) {
+      return 'Kirim';
+    } else if (vehicle.isIdle) {
+      return 'Tersedia';
+    } else if (vehicle.isLoading) {
+      return 'Muat';
+    } else if (vehicle.isReady) {
+      return 'Siap';
+    } else {
+      return "-";
+    }
+  } else {
+    return 'Blokir';
+  }
+}
+
+Color getStatusColor(Vehicle vehicle) {
+  if (!vehicle.isBanned) {
+    if (vehicle.isDelivery) {
+      return Color(0xff1700E5);
+    } else if (vehicle.isIdle) {
+      return Color(0xffD9D9D9);
+    } else if (vehicle.isLoading) {
+      return Color(0xffFFD301);
+    } else if (vehicle.isReady) {
+      return Color(0xff66ED12);
+    } else {
+      return Color.fromARGB(255, 88, 88, 88);
+    }
+  } else {
+    return Color(0xffFF0000);
+  }
+}
+
 class BuildSection extends StatelessWidget {
   final String title;
   final Color color;
+  final int value;
 
-  const BuildSection({super.key, required this.title, required this.color});
+  const BuildSection({
+    super.key,
+    required this.title,
+    required this.color,
+    required this.value,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisAlignment: MainAxisAlignment.start,
       children: [
         Container(
           padding: EdgeInsets.all(10),
@@ -217,15 +442,18 @@ class BuildSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Title',
+              title,
               style: TextStyle(
                 fontFamily: "FE-Font",
                 fontSize: 10,
                 color: Colors.grey,
               ),
             ),
-            SizedBox(height: 5),
-            Text("120", style: Theme.of(context).textTheme.displaySmall),
+            SizedBox(height: 2),
+            Text(
+              value.toString(),
+              style: Theme.of(context).textTheme.displaySmall,
+            ),
           ],
         ),
       ],
@@ -234,93 +462,210 @@ class BuildSection extends StatelessWidget {
 }
 
 class BuildGridItem extends StatelessWidget {
-  final String title;
-  final String imagePath;
-  final Color color;
-  final String plate;
-  final String name;
+  final Vehicle vehicle;
 
-  // Constructor that accepts title and imagePath parameters
-  const BuildGridItem({
-    super.key,
-    required this.title,
-    required this.imagePath,
-    required this.color,
-    required this.plate,
-    required this.name,
-  });
+  const BuildGridItem({super.key, required this.vehicle});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white, // Box color
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.3),
-            blurRadius: 5,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          // Text in the top right corner
-          Positioned(
-            top: 10,
-            right: 10,
-            child: Row(
-              children: [
-                Text(title, style: Theme.of(context).textTheme.displaySmall),
-                SizedBox(width: 5),
-                Container(
-                  padding: EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(5),
+    return GestureDetector(
+      onTap: () async {
+        final authState =
+            context.read<AuthenticationBloc>().state as Authenticated;
+        if (!vehicle.isBanned) {
+          final listVehicleBloc = context.read<ListVehicleBloc>();
+          final reload = await showDialog<bool>(
+            context: context,
+            builder: (BuildContext context) {
+              final ExpeditionRepository expeditionRepository = context.read();
+              return MultiBlocProvider(
+                providers: [
+                  BlocProvider(
+                    create:
+                        (context) => UpdateVehicleStatusBloc(
+                          expeditionRepository: expeditionRepository,
+                        ),
                   ),
-                ),
-              ],
+                  BlocProvider.value(value: listVehicleBloc),
+                ],
+                child: ConfirmationDialog(vehicle: vehicle),
+              );
+            },
+          );
+
+          if (reload != null) {
+            if (reload) {
+              context.read<ListVehicleBloc>().add(
+                LoadListVehicle(userId: authState.user.userID),
+              );
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text("Update Success")));
+            } else {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text("Update Gagal")));
+            }
+          }
+        }
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withValues(alpha: 0.3),
+              blurRadius: 5,
+              offset: Offset(0, 2),
             ),
-          ),
-          // Center image
-          Center(
-            child: SvgPicture.asset(
-              imagePath, // Path to the image
-              width: 80,
-              height: 80,
+          ],
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              top: 10,
+              right: 10,
+              child: Row(
+                children: [
+                  Text(
+                    getStatusVehicle(vehicle),
+                    style: Theme.of(context).textTheme.displaySmall,
+                  ),
+                  SizedBox(width: 5),
+                  Container(
+                    padding: EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: getStatusColor(vehicle),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          // Text below the image
-          Positioned(
-            bottom: 15,
-            left: 10,
-            right: 10,
-            child: Column(
-              children: [
-                Text(
-                  plate,
-                  style: TextStyle(color: Colors.black, fontSize: 14),
-                ),
-                SizedBox(height: 5),
-                Text(
-                  name, // Title text passed to the widget
-                  style: TextStyle(color: Colors.black, fontSize: 14),
-                ),
-              ],
+            Center(
+              child: SvgPicture.asset(
+                getImagePath(vehicle),
+                width: 80,
+                height: 70,
+              ),
             ),
-          ),
-          // Three dots at the bottom right corner
-          Positioned(
-            bottom: 10,
-            right: 10,
-            child: Row(
-              children: [Icon(Icons.more_horiz, color: Colors.white, size: 24)],
+            Positioned(
+              bottom: 15,
+              left: 10,
+              right: 10,
+              child: Column(
+                children: [
+                  Text(
+                    vehicle.vehicleID,
+                    style: TextStyle(color: Colors.black, fontSize: 14),
+                  ),
+                  SizedBox(height: 5),
+                  Text(
+                    // vehicle.driverName.isEmpty ? "" : vehicle.driverName,
+                    vehicle.expDescr,
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontSize: 14,
+                      fontFamily: 'Poppins',
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+            Positioned(
+              bottom: 10,
+              right: 10,
+              child: Row(
+                children: [
+                  Icon(Icons.more_horiz, color: Colors.white, size: 24),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+class ConfirmationDialog extends StatelessWidget {
+  final Vehicle vehicle;
+
+  const ConfirmationDialog({super.key, required this.vehicle});
+
+  @override
+  Widget build(BuildContext context) {
+    String message = "";
+    if (!vehicle.isBanned && vehicle.isIdle) {
+      message =
+          "Apakah Anda ingin mengaktifkan kendaraan dengan pengemudi ${vehicle.expDescr}, plat nomor ${vehicle.vehicleID}";
+    } else {
+      message =
+          "Kendaraan dengan pengemudi ${vehicle.expDescr}, plat nomor ${vehicle.vehicleID}";
+    }
+    return AlertDialog(
+      title: Text(
+        (!vehicle.isBanned)
+            ? (vehicle.isIdle)
+                ? 'Konfirmasi'
+                : 'Informasi'
+            : 'Informasi',
+      ),
+      content: Text(message, style: Theme.of(context).textTheme.labelMedium),
+      actions: <Widget>[
+        if (!vehicle.isBanned) ...[
+          if (vehicle.isIdle) ...[
+            TextButton(
+              child: Text(
+                "Tidak",
+                style: TextStyle(
+                  fontFamily: "Poppins",
+                  fontSize: 12,
+                  color: Theme.of(context).primaryColor,
+                ),
+              ),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+
+            BlocConsumer<UpdateVehicleStatusBloc, UpdateVehicleStatusState>(
+              listener: (context, state) {
+                if (state is UpdateVehicleStatusSuccess) {
+                  Navigator.of(context).pop(true);
+                } else if (state is UpdateVehicleStatusFailure) {
+                  Navigator.of(context).pop(false);
+                }
+              },
+              builder: (context, state) {
+                if (state is UpdateVehicleStatusLoading) {
+                  return CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  );
+                } else {
+                  return TextButton(
+                    child: Text(
+                      "Ya",
+                      style: TextStyle(
+                        fontFamily: "Poppins",
+                        fontSize: 12,
+                        color: Theme.of(context).primaryColor,
+                      ),
+                    ),
+                    onPressed: () {
+                      context.read<UpdateVehicleStatusBloc>().add(
+                        UpdateVehicleToReady(vehicleID: vehicle.vehicleID),
+                      );
+                    },
+                  );
+                }
+              },
+            ),
+          ],
+        ],
+      ],
     );
   }
 }

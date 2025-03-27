@@ -16,6 +16,7 @@ import 'data/repository/expedition_repository.dart';
 import 'environment.dart';
 import 'presentation/admin_ekspedisi/admin_ekspedisi_dashboard_screen.dart';
 import 'presentation/driver/driver_dashboard_screen.dart';
+import 'presentation/login/login_form_screen.dart';
 import 'utils/interceptors/dio_request_token_interceptor.dart';
 
 void main() async {
@@ -70,7 +71,6 @@ void main() async {
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return ScreenUtilInit(
@@ -79,7 +79,7 @@ class MyApp extends StatelessWidget {
       builder:
           (context, widget) => MaterialApp(
             debugShowCheckedModeBanner: false,
-            title: 'VIVA Super Apps',
+            title: 'Viva Kencana Ekspedisi',
             theme: ThemeData(
               colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
               primaryColor: Color(0xff1E4694),
@@ -126,8 +126,9 @@ class MyApp extends StatelessWidget {
             home: BlocBuilder<AuthenticationBloc, AuthenticationState>(
               builder: (context, state) {
                 if (state is Authenticated) {
-                  //TODO: check yang login apakah admin atau driver
+                  // TODO: check yang login apakah admin atau driver
                   final user = state.user;
+                  // USAGE: if (user.isAdmin) or if (user.isDriver)
                   if (true) {
                     return AdminEkspedisiDashboardScreen();
                   } else if (true) {
@@ -136,7 +137,7 @@ class MyApp extends StatelessWidget {
                     return Container();
                   }
                 } else {
-                  return AdminEkspedisiDashboardScreen();
+                  return LoginFormScreen();
                 }
               },
             ),

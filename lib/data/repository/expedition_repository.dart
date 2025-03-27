@@ -9,10 +9,10 @@ class ExpeditionRepository {
 
   ExpeditionRepository({required this.expeditionRest});
 
-  Future<Either<CustomException, List<Vehicle>>> getVehicles() async {
-    return expeditionRest.getVehicles();
-    // langsung forward ke data provider
-    // karena disini kasusnya tidak memerlukan data dari multiple provider
+  Future<Either<CustomException, List<Vehicle>>> getVehicles({
+    required String userId,
+  }) async {
+    return expeditionRest.getVehicles(userId: userId);
   }
 
   Future<Either<CustomException, void>> updateVehicleStatus({

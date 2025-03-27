@@ -246,7 +246,7 @@ class User {
       userID: map['user_id'] as String,
       deptID: map['dept_id'] as String,
       waGroupID: map['wa_group_id'] as String,
-      oldUserID: map['old_user_id'] as String,
+      oldUserID: map['old_user_id'] ?? "",
       // avatar: Avatar.fromMap(map['avatar'] as Map<String,dynamic>),
       lastShiftID: map['last_shift_id'] as String,
       idemployee: map['idemployee'] as String,

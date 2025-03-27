@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:http/http.dart' as http;
 import '../../bloc/auth/login-form/login_form_bloc.dart';
-import '../../data/data_providers/rest_api/auth_rest.dart';
 
 class RegisterFormScreen extends StatelessWidget {
   final TextEditingController usernameController = TextEditingController();

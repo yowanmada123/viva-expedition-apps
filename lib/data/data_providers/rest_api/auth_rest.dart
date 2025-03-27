@@ -1,9 +1,7 @@
-import 'dart:convert';
 import 'dart:developer';
 
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
-import 'package:http/http.dart';
 
 import '../../../models/auth.dart';
 import '../../../models/errors/custom_exception.dart';
@@ -25,9 +23,9 @@ class AuthRest {
       final response = await http.post('api/login', data: body);
       if (response.statusCode == 200) {
         log('Response body: ${response.data}');
-        final body = json.decode(response.data);
-        final user = Auth.fromMap(body['data']);
-        return Right(user);
+        final body = response.data;
+        final auth = Auth.fromMap(body['data']);
+        return Right(auth);
       } else {
         return Left(NetUtils.parseErrorResponse(response: response.data));
       }

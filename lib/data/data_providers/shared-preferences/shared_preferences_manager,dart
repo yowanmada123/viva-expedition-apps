@@ -17,11 +17,12 @@ class SharedPreferencesManager {
   Future<String?> read() async {
     final prefs = await SharedPreferences.getInstance();
     final dataString = prefs.getString(key);
-    if (dataString != null) {   
-      final data = json.decode(dataString);
-      return data;
-    }
-    return null;
+    // if (dataString != null) {   
+    //   final data = json.decode(dataString);
+    //   return data;
+    // }
+    // return null;
+    return dataString;
   }
 
   Future<bool> hasData() async {
