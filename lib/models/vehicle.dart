@@ -7,12 +7,12 @@ class Vehicle {
   final String activeFlag;
   final String remark;
   final String expDescr;
-  final String kota;
+  final String? kota;
   final String driverID;
   final String driverName;
   final String availability;
-  final String cityCode;
-  final String provinceCode;
+  final String? cityCode;
+  final String? provinceCode;
 
   Vehicle({
     required this.expID,
@@ -104,12 +104,12 @@ class Vehicle {
       activeFlag: map['active_flag'] as String,
       remark: map['remark'] as String,
       expDescr: map['exp_descr'] as String,
-      kota: map['kota'] as String,
+      kota: map['kota'],
       driverID: map['driver_id'] as String,
       driverName: map['driver_name'] as String,
       availability: map['availability'] as String,
-      cityCode: map['city_code'] as String,
-      provinceCode: map['province_code'] as String,
+      cityCode: map['city_code'],
+      provinceCode: map['province_code'],
     );
   }
 
