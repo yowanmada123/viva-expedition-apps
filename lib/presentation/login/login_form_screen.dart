@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:vivakencanaekspedisi/data/repository/auth_repository.dart';
+import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
 
 import '../../bloc/auth/authentication/authentication_bloc.dart';
 import '../../bloc/auth/login-form/login_form_bloc.dart';
+import '../../data/repository/auth_repository.dart';
 
 class LoginFormScreen extends StatelessWidget {
   const LoginFormScreen({super.key});
@@ -30,11 +32,11 @@ class LoginFormView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final deviceSize = MediaQuery.of(context).size;
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(20.0),
-          child: SingleChildScrollView(
+    return KeyboardDismissOnTap(
+      child: Scaffold(
+        body: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.all(20.w),
             child: Column(
               children: [
                 SizedBox(height: deviceSize.height * 0.05),
