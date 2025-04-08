@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:vivakencanaekspedisi/data/repository/auth_repository.dart';
 import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
 
 import '../../bloc/auth/authentication/authentication_bloc.dart';
@@ -29,36 +31,50 @@ class LoginFormView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final deviceSize = MediaQuery.of(context).size;
     return KeyboardDismissOnTap(
       child: Scaffold(
         body: SafeArea(
           child: Padding(
-            padding: EdgeInsets.all(20.0),
+            padding: EdgeInsets.all(20.w),
             child: Column(
               children: [
+                SizedBox(height: deviceSize.height * 0.05),
                 Center(
                   child: Image.asset(
                     'assets/images/viva-logo.png',
-                    width: 200,
-                    height: 200,
+                    width: 200.w,
+                    height: 200.w,
                   ),
                 ),
                 TextField(
                   controller: usernameController,
-                  decoration: InputDecoration(labelText: 'Username'),
+                  decoration: InputDecoration(
+                    hintText: 'Username',
+                    hintStyle: TextStyle(fontSize: 14),
+                    isCollapsed: true,
+                  ),
                 ),
-                SizedBox(height: 20),
+                SizedBox(height: 20.w),
                 TextField(
                   controller: passwordController,
-                  decoration: InputDecoration(labelText: 'Password'),
+                  decoration: InputDecoration(
+                    hintText: 'Password',
+                    hintStyle: TextStyle(fontSize: 14),
+                    isCollapsed: true,
+                  ),
                   obscureText: true,
                 ),
-                SizedBox(height: 20),
+                SizedBox(height: 20.w),
                 TextField(
                   controller: shifController,
-                  decoration: InputDecoration(labelText: 'Shift'),
+                  decoration: InputDecoration(
+                    hintText: 'Shift',
+                    hintStyle: TextStyle(fontSize: 14),
+                    isCollapsed: true,
+                  ),
                 ),
-                SizedBox(height: 30),
+                SizedBox(height: 30.w),
                 BlocConsumer<LoginFormBloc, LoginFormState>(
                   listener: (context, state) {
                     if (state is LoginFormError) {
@@ -94,10 +110,11 @@ class LoginFormView extends StatelessWidget {
                         }
                       },
                       style: ElevatedButton.styleFrom(
-                        minimumSize: Size(double.infinity, 50),
+                        minimumSize: Size(double.infinity, 50.w),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
+                        backgroundColor: Theme.of(context).primaryColor,
                       ),
                       child: Builder(
                         builder: (BuildContext context) {
@@ -108,7 +125,14 @@ class LoginFormView extends StatelessWidget {
                               ),
                             );
                           } else {
-                            return Text('Login');
+                            return Text(
+                              'Login',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            );
                           }
                         },
                       ),

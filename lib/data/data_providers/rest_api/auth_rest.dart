@@ -39,6 +39,7 @@ class AuthRest {
   Future<Either<CustomException, void>> logout() async {
     try {
       log('Request to https://v2.kencana.org/api/logout (GET))');
+      http.options.headers['requiresToken'] = true;
       final response = await http.get('api/logout');
       if (response.statusCode == 200) {
         log('Response body: ${response.data}');

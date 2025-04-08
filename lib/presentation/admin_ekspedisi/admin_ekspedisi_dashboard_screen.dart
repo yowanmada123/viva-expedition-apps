@@ -118,241 +118,214 @@ class _AdminEkspedisiDashboardViewState
               },
             ),
           ),
-          // Padding(
-          //   padding: const EdgeInsets.only(right: 16.0),
-          //   child: BlocListener<LogoutBloc, LogoutState>(
-          //     listener: (context, state) {
-          //       if (state is LogoutFailure) {
-          //         ScaffoldMessenger.of(
-          //           context,
-          //         ).showSnackBar(SnackBar(content: Text("Logout Not Success")));
-          //       } else if (state is LogoutSuccess) {
-          //         BlocProvider.of<AuthenticationBloc>(
-          //           context,
-          //         ).add(SetAuthenticationStatus(isAuthenticated: false));
-          //       }
-          //     },
-          //     child: GestureDetector(
-          //       onTap: () {
-          //         final logoutBloc = context.read<LogoutBloc>();
-          //         showDialog<bool>(
-          //           context: context,
-          //           builder: (BuildContext context) {
-          //             return BlocProvider.value(
-          //               value: logoutBloc,
-          //               child: Builder(
-          //                 builder: (context) {
-          //                   return BlocBuilder<LogoutBloc, LogoutState>(
-          //                     builder: (context, state) {
-          //                       return BasePopUpDialog(
-          //                         noText: "Tidak",
-          //                         yesText: "Ya",
-          //                         onNoPressed: () {},
-          //                         onYesPressed: () {
-          //                           if (state is! LogoutLoading) {
-          //                             context.read<LogoutBloc>().add(
-          //                               LogoutPressed(),
-          //                             );
-          //                           }
-          //                         },
-          //                         question:
-          //                             "Apakah Anda yakin ingin keluar dari aplikasi?",
-          //                       );
-          //                     },
-          //                   );
-          //                 },
-          //               ),
-          //             );
-          //           },
-          //         );
-          //       },
-          //       child: Icon(Icons.logout, color: Colors.white),
-          //     ),
-          //   ),
-          // ),
         ],
         backgroundColor: Theme.of(context).primaryColor,
       ),
       backgroundColor: Theme.of(context).hintColor,
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverList(
-              delegate: SliverChildListDelegate([
-                Padding(
-                  padding: EdgeInsets.all(8.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          padding: EdgeInsets.symmetric(vertical: 16.0),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.grey.withValues(alpha: 0.3),
-                                blurRadius: 5,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: BlocBuilder<ListVehicleBloc, ListVehicleState>(
-                            builder: (context, state) {
-                              return Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceAround,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      BuildSection(
-                                        title: 'Tersedia',
-                                        color: Color(0xffD9D9D9),
-                                        value: state.iddleVehicleCount,
-                                      ),
-                                      SizedBox(height: 16.0),
-                                      BuildSection(
-                                        title: 'Kirim',
-                                        color: Color(0xff1700E5),
-                                        value: state.deliveryVehicleCount,
-                                      ),
-                                    ],
-                                  ),
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      BuildSection(
-                                        title: 'Siap',
-                                        color: Color(0xff66ED12),
-                                        value: state.readyVehicleCount,
-                                      ),
-                                      SizedBox(height: 16.0),
-                                      BuildSection(
-                                        title: 'Blokir',
-                                        color: Color(0xffFF0000),
-                                        value: state.bannedVehicleCount,
-                                      ),
-                                    ],
-                                  ),
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      BuildSection(
-                                        title: 'Muat',
-                                        color: Color(0xffFFD301),
-                                        value: state.iddleVehicleCount,
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: 8.0),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      body: BlocBuilder<AuthenticationBloc, AuthenticationState>(
+        builder: (context, state) {
+          return SafeArea(
+            child: CustomScrollView(
+              slivers: [
+                SliverList(
+                  delegate: SliverChildListDelegate([
+                    Padding(
+                      padding: EdgeInsets.all(8.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
+                          Center(
                             child: Container(
+                              padding: EdgeInsets.symmetric(vertical: 16.0),
                               decoration: BoxDecoration(
                                 color: Colors.white,
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(20),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.grey.withValues(alpha: 0.2),
+                                    color: Colors.grey.withValues(alpha: 0.3),
                                     blurRadius: 5,
                                     offset: Offset(0, 2),
                                   ),
                                 ],
                               ),
-                              height: 40,
-                              child: TextField(
-                                style: Theme.of(context).textTheme.labelSmall,
-                                decoration: InputDecoration(
-                                  labelText: 'Search',
-                                  labelStyle:
-                                      Theme.of(context).textTheme.labelSmall,
-                                  hintStyle:
-                                      Theme.of(context).textTheme.labelSmall,
-                                  prefixStyle:
-                                      Theme.of(context).textTheme.labelSmall,
-                                  suffixStyle:
-                                      Theme.of(context).textTheme.labelSmall,
-                                  prefixIcon: Icon(Icons.search),
-                                  border: InputBorder.none,
-                                  contentPadding: EdgeInsets.symmetric(),
-                                ),
+                              child: BlocBuilder<
+                                ListVehicleBloc,
+                                ListVehicleState
+                              >(
+                                builder: (context, state) {
+                                  return Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceAround,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          BuildSection(
+                                            title: 'Tersedia',
+                                            color: Color(0xffD9D9D9),
+                                            value: state.iddleVehicleCount,
+                                          ),
+                                          SizedBox(height: 16.0),
+                                          BuildSection(
+                                            title: 'Kirim',
+                                            color: Color(0xff1700E5),
+                                            value: state.deliveryVehicleCount,
+                                          ),
+                                        ],
+                                      ),
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          BuildSection(
+                                            title: 'Siap',
+                                            color: Color(0xff66ED12),
+                                            value: state.readyVehicleCount,
+                                          ),
+                                          SizedBox(height: 16.0),
+                                          BuildSection(
+                                            title: 'Blokir',
+                                            color: Color(0xffFF0000),
+                                            value: state.bannedVehicleCount,
+                                          ),
+                                        ],
+                                      ),
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          BuildSection(
+                                            title: 'Muat',
+                                            color: Color(0xffFFD301),
+                                            value: state.iddleVehicleCount,
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  );
+                                },
                               ),
                             ),
                           ),
-                          SizedBox(width: 8),
-                          SizedBox(
-                            height: 40,
-                            child: ElevatedButton(
-                              onPressed: () {},
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Theme.of(context).primaryColor,
-                                padding: EdgeInsets.symmetric(horizontal: 10),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10),
+                          SizedBox(height: 8.0),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(10),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.grey.withValues(
+                                          alpha: 0.2,
+                                        ),
+                                        blurRadius: 5,
+                                        offset: Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  height: 40,
+                                  child: TextField(
+                                    style:
+                                        Theme.of(context).textTheme.labelSmall,
+                                    decoration: InputDecoration(
+                                      labelText: 'Search',
+                                      labelStyle:
+                                          Theme.of(
+                                            context,
+                                          ).textTheme.labelSmall,
+                                      hintStyle:
+                                          Theme.of(
+                                            context,
+                                          ).textTheme.labelSmall,
+                                      prefixStyle:
+                                          Theme.of(
+                                            context,
+                                          ).textTheme.labelSmall,
+                                      suffixStyle:
+                                          Theme.of(
+                                            context,
+                                          ).textTheme.labelSmall,
+                                      prefixIcon: Icon(Icons.search),
+                                      border: InputBorder.none,
+                                      contentPadding: EdgeInsets.symmetric(),
+                                    ),
+                                  ),
                                 ),
                               ),
-                              child: Icon(Icons.sort, color: Colors.white),
-                            ),
+                              SizedBox(width: 8),
+                              SizedBox(
+                                height: 40,
+                                child: ElevatedButton(
+                                  onPressed: () {},
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor:
+                                        Theme.of(context).primaryColor,
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  child: Icon(Icons.sort, color: Colors.white),
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 8.0),
+                          Text(
+                            "List Kendaraan",
+                            style: Theme.of(context).textTheme.labelLarge,
                           ),
                         ],
                       ),
-                      SizedBox(height: 8.0),
-                      Text(
-                        "List Kendaraan",
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
-                    ],
+                    ),
+                  ]),
+                ),
+
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: 8.0),
+                  sliver: SliverToBoxAdapter(
+                    child: BlocBuilder<ListVehicleBloc, ListVehicleState>(
+                      builder: (context, state) {
+                        if (state is ListVehicleLoading) {
+                          return Center(child: CircularProgressIndicator());
+                        } else if (state is ListVehicleLoadSuccess ||
+                            state is ListVehicleLoadFailure) {
+                          return GridView.builder(
+                            padding: EdgeInsets.zero,
+                            shrinkWrap: true,
+                            physics: NeverScrollableScrollPhysics(),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  crossAxisSpacing: 10.0,
+                                  mainAxisSpacing: 10.0,
+                                  childAspectRatio: 0.80,
+                                ),
+                            itemCount: state.vehicles.length,
+                            itemBuilder: (context, index) {
+                              return BuildGridItem(
+                                vehicle: state.vehicles[index],
+                              );
+                            },
+                          );
+                        }
+                        return Container();
+                      },
+                    ),
                   ),
                 ),
-              ]),
+              ],
             ),
-
-            SliverPadding(
-              padding: EdgeInsets.symmetric(horizontal: 8.0),
-              sliver: SliverToBoxAdapter(
-                child: BlocBuilder<ListVehicleBloc, ListVehicleState>(
-                  builder: (context, state) {
-                    if (state is ListVehicleLoading) {
-                      return Center(child: CircularProgressIndicator());
-                    } else if (state is ListVehicleLoadSuccess ||
-                        state is ListVehicleLoadFailure) {
-                      return GridView.builder(
-                        padding: EdgeInsets.zero,
-                        shrinkWrap: true,
-                        physics: NeverScrollableScrollPhysics(),
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 10.0,
-                          mainAxisSpacing: 10.0,
-                          childAspectRatio: 0.80,
-                        ),
-                        itemCount: state.vehicles.length,
-                        itemBuilder: (context, index) {
-                          return BuildGridItem(vehicle: state.vehicles[index]);
-                        },
-                      );
-                    }
-                    return Container();
-                  },
-                ),
-              ),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -488,7 +461,10 @@ class BuildGridItem extends StatelessWidget {
                   ),
                   BlocProvider.value(value: listVehicleBloc),
                 ],
-                child: ConfirmationDialog(vehicle: vehicle),
+                child:
+                    (vehicle.isIdle)
+                        ? ReadyConfirmationDialog(vehicle: vehicle)
+                        : ResetToIdleDialog(vehicle: vehicle),
               );
             },
           );
@@ -591,10 +567,10 @@ class BuildGridItem extends StatelessWidget {
   }
 }
 
-class ConfirmationDialog extends StatelessWidget {
+class ReadyConfirmationDialog extends StatelessWidget {
   final Vehicle vehicle;
 
-  const ConfirmationDialog({super.key, required this.vehicle});
+  const ReadyConfirmationDialog({super.key, required this.vehicle});
 
   @override
   Widget build(BuildContext context) {
@@ -658,6 +634,86 @@ class ConfirmationDialog extends StatelessWidget {
                     onPressed: () {
                       context.read<UpdateVehicleStatusBloc>().add(
                         UpdateVehicleToReady(vehicleID: vehicle.vehicleID),
+                      );
+                    },
+                  );
+                }
+              },
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+class ResetToIdleDialog extends StatelessWidget {
+  final Vehicle vehicle;
+
+  const ResetToIdleDialog({super.key, required this.vehicle});
+
+  @override
+  Widget build(BuildContext context) {
+    String message = "";
+    if (!vehicle.isBanned && vehicle.isReady) {
+      message =
+          "Apakah Anda ingin mengubah status kendaraan dengan pengemudi ${vehicle.expDescr}, plat nomor ${vehicle.vehicleID} menjadi Tersedia(Idle) ?";
+    } else {
+      message =
+          "Kendaraan dengan pengemudi ${vehicle.expDescr}, plat nomor ${vehicle.vehicleID}";
+    }
+    return AlertDialog(
+      title: Text(
+        (!vehicle.isBanned)
+            ? (vehicle.isReady)
+                ? 'Konfirmasi'
+                : 'Informasi'
+            : 'Informasi',
+      ),
+      content: Text(message, style: Theme.of(context).textTheme.labelMedium),
+      actions: <Widget>[
+        if (!vehicle.isBanned) ...[
+          if (vehicle.isReady) ...[
+            TextButton(
+              child: Text(
+                "Tidak",
+                style: TextStyle(
+                  fontFamily: "Poppins",
+                  fontSize: 12,
+                  color: Theme.of(context).primaryColor,
+                ),
+              ),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+
+            BlocConsumer<UpdateVehicleStatusBloc, UpdateVehicleStatusState>(
+              listener: (context, state) {
+                if (state is UpdateVehicleStatusSuccess) {
+                  Navigator.of(context).pop(true);
+                } else if (state is UpdateVehicleStatusFailure) {
+                  Navigator.of(context).pop(false);
+                }
+              },
+              builder: (context, state) {
+                if (state is UpdateVehicleStatusLoading) {
+                  return CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  );
+                } else {
+                  return TextButton(
+                    child: Text(
+                      "Ya",
+                      style: TextStyle(
+                        fontFamily: "Poppins",
+                        fontSize: 12,
+                        color: Theme.of(context).primaryColor,
+                      ),
+                    ),
+                    onPressed: () {
+                      context.read<UpdateVehicleStatusBloc>().add(
+                        UpdateVehicleToIdle(vehicleID: vehicle.vehicleID),
                       );
                     },
                   );
