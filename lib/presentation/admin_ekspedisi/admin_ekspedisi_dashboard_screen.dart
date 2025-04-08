@@ -118,58 +118,6 @@ class _AdminEkspedisiDashboardViewState
               },
             ),
           ),
-          // Padding(
-          //   padding: const EdgeInsets.only(right: 16.0),
-          //   child: BlocListener<LogoutBloc, LogoutState>(
-          //     listener: (context, state) {
-          //       if (state is LogoutFailure) {
-          //         ScaffoldMessenger.of(
-          //           context,
-          //         ).showSnackBar(SnackBar(content: Text("Logout Not Success")));
-          //       } else if (state is LogoutSuccess) {
-          //         BlocProvider.of<AuthenticationBloc>(
-          //           context,
-          //         ).add(SetAuthenticationStatus(isAuthenticated: false));
-          //       }
-          //     },
-          //     child: GestureDetector(
-          //       onTap: () {
-          //         final logoutBloc = context.read<LogoutBloc>();
-          //         showDialog<bool>(
-          //           context: context,
-          //           builder: (BuildContext context) {
-          //             return BlocProvider.value(
-          //               value: logoutBloc,
-          //               child: Builder(
-          //                 builder: (context) {
-          //                   return BlocBuilder<LogoutBloc, LogoutState>(
-          //                     builder: (context, state) {
-          //                       return BasePopUpDialog(
-          //                         noText: "Tidak",
-          //                         yesText: "Ya",
-          //                         onNoPressed: () {},
-          //                         onYesPressed: () {
-          //                           if (state is! LogoutLoading) {
-          //                             context.read<LogoutBloc>().add(
-          //                               LogoutPressed(),
-          //                             );
-          //                           }
-          //                         },
-          //                         question:
-          //                             "Apakah Anda yakin ingin keluar dari aplikasi?",
-          //                       );
-          //                     },
-          //                   );
-          //                 },
-          //               ),
-          //             );
-          //           },
-          //         );
-          //       },
-          //       child: Icon(Icons.logout, color: Colors.white),
-          //     ),
-          //   ),
-          // ),
         ],
         backgroundColor: Theme.of(context).primaryColor,
       ),
@@ -513,7 +461,10 @@ class BuildGridItem extends StatelessWidget {
                   ),
                   BlocProvider.value(value: listVehicleBloc),
                 ],
-                child: ConfirmationDialog(vehicle: vehicle),
+                child:
+                    (vehicle.isIdle)
+                        ? ReadyConfirmationDialog(vehicle: vehicle)
+                        : ResetToIdleDialog(vehicle: vehicle),
               );
             },
           );
@@ -616,10 +567,10 @@ class BuildGridItem extends StatelessWidget {
   }
 }
 
-class ConfirmationDialog extends StatelessWidget {
+class ReadyConfirmationDialog extends StatelessWidget {
   final Vehicle vehicle;
 
-  const ConfirmationDialog({super.key, required this.vehicle});
+  const ReadyConfirmationDialog({super.key, required this.vehicle});
 
   @override
   Widget build(BuildContext context) {
@@ -683,6 +634,86 @@ class ConfirmationDialog extends StatelessWidget {
                     onPressed: () {
                       context.read<UpdateVehicleStatusBloc>().add(
                         UpdateVehicleToReady(vehicleID: vehicle.vehicleID),
+                      );
+                    },
+                  );
+                }
+              },
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+class ResetToIdleDialog extends StatelessWidget {
+  final Vehicle vehicle;
+
+  const ResetToIdleDialog({super.key, required this.vehicle});
+
+  @override
+  Widget build(BuildContext context) {
+    String message = "";
+    if (!vehicle.isBanned && vehicle.isReady) {
+      message =
+          "Apakah Anda ingin mengubah status kendaraan dengan pengemudi ${vehicle.expDescr}, plat nomor ${vehicle.vehicleID} menjadi Tersedia(Idle) ?";
+    } else {
+      message =
+          "Kendaraan dengan pengemudi ${vehicle.expDescr}, plat nomor ${vehicle.vehicleID}";
+    }
+    return AlertDialog(
+      title: Text(
+        (!vehicle.isBanned)
+            ? (vehicle.isReady)
+                ? 'Konfirmasi'
+                : 'Informasi'
+            : 'Informasi',
+      ),
+      content: Text(message, style: Theme.of(context).textTheme.labelMedium),
+      actions: <Widget>[
+        if (!vehicle.isBanned) ...[
+          if (vehicle.isReady) ...[
+            TextButton(
+              child: Text(
+                "Tidak",
+                style: TextStyle(
+                  fontFamily: "Poppins",
+                  fontSize: 12,
+                  color: Theme.of(context).primaryColor,
+                ),
+              ),
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+            ),
+
+            BlocConsumer<UpdateVehicleStatusBloc, UpdateVehicleStatusState>(
+              listener: (context, state) {
+                if (state is UpdateVehicleStatusSuccess) {
+                  Navigator.of(context).pop(true);
+                } else if (state is UpdateVehicleStatusFailure) {
+                  Navigator.of(context).pop(false);
+                }
+              },
+              builder: (context, state) {
+                if (state is UpdateVehicleStatusLoading) {
+                  return CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  );
+                } else {
+                  return TextButton(
+                    child: Text(
+                      "Ya",
+                      style: TextStyle(
+                        fontFamily: "Poppins",
+                        fontSize: 12,
+                        color: Theme.of(context).primaryColor,
+                      ),
+                    ),
+                    onPressed: () {
+                      context.read<UpdateVehicleStatusBloc>().add(
+                        UpdateVehicleToIdle(vehicleID: vehicle.vehicleID),
                       );
                     },
                   );
