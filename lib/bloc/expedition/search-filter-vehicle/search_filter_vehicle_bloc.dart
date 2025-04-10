@@ -94,12 +94,12 @@ class SearchFilterVehicleBloc
     if (query.isEmpty) {
       final result =
           state.initialVehicle.where((vehicle) {
-            return (status == 'All' ||
-                (status == 'Idle' && vehicle.isIdle) ||
-                (status == 'Ready' && vehicle.isReady) ||
-                (status == 'Delivery' && vehicle.isDelivery) ||
-                (status == 'Loading' && vehicle.isLoading) ||
-                (status == 'Banned' && vehicle.isBanned));
+            return (status == 'Semua' ||
+                (status == 'Tersedia' && vehicle.isIdle) ||
+                (status == 'Siap' && vehicle.isReady) ||
+                (status == 'Kirim' && vehicle.isDelivery) ||
+                (status == 'Muat' && vehicle.isLoading) ||
+                (status == 'Blokir' && vehicle.isBanned));
           }).toList();
 
       emit(

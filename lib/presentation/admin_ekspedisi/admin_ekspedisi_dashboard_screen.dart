@@ -235,7 +235,7 @@ class _AdminEkspedisiDashboardViewState
                                       BuildSection(
                                         title: 'Muat',
                                         color: Color(0xffFFD301),
-                                        value: state.iddleVehicleCount,
+                                        value: state.loadingVehicleCount,
                                       ),
                                     ],
                                   ),
@@ -415,62 +415,62 @@ class FilterDialog extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               RadioListTile(
-                title: Text("All"),
-                value: 'All',
+                title: Text("Semua"),
+                value: 'Semua',
                 groupValue: groupValue,
                 onChanged: (value) {
                   context.read<SearchFilterVehicleBloc>().add(
-                    SearchFilterVehicle(query: state.query, status: 'All'),
+                    SearchFilterVehicle(query: state.query, status: 'Semua'),
                   );
                 },
               ),
               RadioListTile(
-                title: Text("Idle"),
-                value: 'Idle',
+                title: Text("Tersedia"),
+                value: 'Tersedia',
                 groupValue: groupValue,
                 onChanged: (value) {
                   context.read<SearchFilterVehicleBloc>().add(
-                    SearchFilterVehicle(query: state.query, status: 'Idle'),
+                    SearchFilterVehicle(query: state.query, status: 'Tersedia'),
                   );
                 },
               ),
               RadioListTile(
-                title: Text("Ready"),
-                value: 'Ready',
+                title: Text("Siap"),
+                value: 'Siap',
                 groupValue: groupValue,
                 onChanged: (value) {
                   context.read<SearchFilterVehicleBloc>().add(
-                    SearchFilterVehicle(query: state.query, status: 'Ready'),
+                    SearchFilterVehicle(query: state.query, status: 'Siap'),
                   );
                 },
               ),
               RadioListTile(
-                title: Text("Delivery"),
-                value: 'Delivery',
+                title: Text("Kirim"),
+                value: 'Kirim',
                 groupValue: groupValue,
                 onChanged: (value) {
                   context.read<SearchFilterVehicleBloc>().add(
-                    SearchFilterVehicle(query: state.query, status: 'Delivery'),
+                    SearchFilterVehicle(query: state.query, status: 'Kirim'),
                   );
                 },
               ),
               RadioListTile(
-                title: Text("Loading"),
-                value: 'Loading',
+                title: Text("Muat"),
+                value: 'Muat',
                 groupValue: groupValue,
                 onChanged: (value) {
                   context.read<SearchFilterVehicleBloc>().add(
-                    SearchFilterVehicle(query: state.query, status: 'Loading'),
+                    SearchFilterVehicle(query: state.query, status: 'Muat'),
                   );
                 },
               ),
               RadioListTile(
-                title: Text("Banned"),
-                value: 'Banned',
+                title: Text("Blokir"),
+                value: 'Blokir',
                 groupValue: groupValue,
                 onChanged: (value) {
                   context.read<SearchFilterVehicleBloc>().add(
-                    SearchFilterVehicle(query: state.query, status: 'Banned'),
+                    SearchFilterVehicle(query: state.query, status: 'Blokir'),
                   );
                 },
               ),
