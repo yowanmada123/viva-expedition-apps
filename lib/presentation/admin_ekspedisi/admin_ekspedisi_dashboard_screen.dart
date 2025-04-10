@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:vivakencanaekspedisi/bloc/expedition/search-filter-vehicle/search_filter_vehicle_bloc.dart';
 import 'package:vivakencanaekspedisi/models/user.dart';
 import 'package:vivakencanaekspedisi/models/vehicle.dart';
 
@@ -28,6 +29,7 @@ class AdminEkspedisiDashboardScreen extends StatelessWidget {
               (context) =>
                   ListVehicleBloc(expeditionRepository: expeditionRepository),
         ),
+        BlocProvider(create: (context) => SearchFilterVehicleBloc([])),
         BlocProvider(create: (context) => LogoutBloc(authRepository)),
       ],
       child: const AdminEkspedisiDashboardView(),
@@ -46,6 +48,7 @@ class AdminEkspedisiDashboardView extends StatefulWidget {
 class _AdminEkspedisiDashboardViewState
     extends State<AdminEkspedisiDashboardView> {
   Timer? _timer;
+  Timer? _debounce;
   late final User user;
 
   @override
@@ -54,12 +57,11 @@ class _AdminEkspedisiDashboardViewState
     user = authState.user;
     context.read<ListVehicleBloc>().add(LoadListVehicle(userId: user.userID));
     _timer?.cancel();
-    _timer = Timer.periodic(Duration(seconds: 5), (timer) async {
+    _timer = Timer.periodic(Duration(seconds: 10), (timer) async {
       context.read<ListVehicleBloc>().add(
         StartLongPollingListVehicle(userId: user.userID),
       );
     });
-
     super.initState();
   }
 
@@ -68,6 +70,38 @@ class _AdminEkspedisiDashboardViewState
     _timer?.cancel();
     super.dispose();
   }
+
+  // void _applyFilters() {
+  //   final query = _searchController.text.toLowerCase();
+  //   if (query.isEmpty || query == "") {
+  //     _filteredVehicles = context.read<ListVehicleBloc>().state.vehicles;
+  //   } else {
+  //     _filteredVehicles =
+  //         context.read<ListVehicleBloc>().state.vehicles.where((vehicle) {
+  //           final matchesSearch =
+  //               vehicle.driverName.toLowerCase().contains(query) ||
+  //               vehicle.vehicleID.toLowerCase().contains(query) ||
+  //               vehicle.expDescr.toLowerCase().contains(query);
+
+  // final matchesStatus =
+  //     (_filterStatus == 'All' ||
+  //         (_filterStatus == 'Idle' && vehicle.isIdle) ||
+  //         (_filterStatus == 'Ready' && vehicle.isReady) ||
+  //         (_filterStatus == 'Delivery' && vehicle.isDelivery) ||
+  //         (_filterStatus == 'Loading' && vehicle.isLoading) ||
+  //         (_filterStatus == 'Banned' && vehicle.isBanned));
+
+  //           return matchesSearch && matchesStatus;
+  //         }).toList();
+  //   }
+  // }
+
+  // void _onFilterChanged(String? newFilter) {
+  //   setState(() {
+  //     _filterStatus = newFilter ?? 'All';
+  //     _applyFilters();
+  //   });
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -122,10 +156,17 @@ class _AdminEkspedisiDashboardViewState
         backgroundColor: Theme.of(context).primaryColor,
       ),
       backgroundColor: Theme.of(context).hintColor,
-      body: BlocBuilder<AuthenticationBloc, AuthenticationState>(
-        builder: (context, state) {
-          return SafeArea(
-            child: CustomScrollView(
+      body: SafeArea(
+        child: BlocConsumer<ListVehicleBloc, ListVehicleState>(
+          listener: (context, state) {
+            if (state is ListVehicleLoadSuccess) {
+              context.read<SearchFilterVehicleBloc>().add(
+                SetInitialVehicle(vehicles: state.vehicles),
+              );
+            }
+          },
+          builder: (context, state) {
+            return CustomScrollView(
               slivers: [
                 SliverList(
                   delegate: SliverChildListDelegate([
@@ -148,65 +189,57 @@ class _AdminEkspedisiDashboardViewState
                                   ),
                                 ],
                               ),
-                              child: BlocBuilder<
-                                ListVehicleBloc,
-                                ListVehicleState
-                              >(
-                                builder: (context, state) {
-                                  return Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceAround,
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceAround,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          BuildSection(
-                                            title: 'Tersedia',
-                                            color: Color(0xffD9D9D9),
-                                            value: state.iddleVehicleCount,
-                                          ),
-                                          SizedBox(height: 16.0),
-                                          BuildSection(
-                                            title: 'Kirim',
-                                            color: Color(0xff1700E5),
-                                            value: state.deliveryVehicleCount,
-                                          ),
-                                        ],
+                                      BuildSection(
+                                        title: 'Tersedia',
+                                        color: Color(0xffD9D9D9),
+                                        value: state.iddleVehicleCount,
                                       ),
-                                      Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          BuildSection(
-                                            title: 'Siap',
-                                            color: Color(0xff66ED12),
-                                            value: state.readyVehicleCount,
-                                          ),
-                                          SizedBox(height: 16.0),
-                                          BuildSection(
-                                            title: 'Blokir',
-                                            color: Color(0xffFF0000),
-                                            value: state.bannedVehicleCount,
-                                          ),
-                                        ],
-                                      ),
-                                      Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          BuildSection(
-                                            title: 'Muat',
-                                            color: Color(0xffFFD301),
-                                            value: state.iddleVehicleCount,
-                                          ),
-                                        ],
+                                      SizedBox(height: 16.0),
+                                      BuildSection(
+                                        title: 'Kirim',
+                                        color: Color(0xff1700E5),
+                                        value: state.deliveryVehicleCount,
                                       ),
                                     ],
-                                  );
-                                },
+                                  ),
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      BuildSection(
+                                        title: 'Siap',
+                                        color: Color(0xff66ED12),
+                                        value: state.readyVehicleCount,
+                                      ),
+                                      SizedBox(height: 16.0),
+                                      BuildSection(
+                                        title: 'Blokir',
+                                        color: Color(0xffFF0000),
+                                        value: state.bannedVehicleCount,
+                                      ),
+                                    ],
+                                  ),
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      BuildSection(
+                                        title: 'Muat',
+                                        color: Color(0xffFFD301),
+                                        value: state.iddleVehicleCount,
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -231,14 +264,26 @@ class _AdminEkspedisiDashboardViewState
                                   ),
                                   height: 40,
                                   child: TextField(
+                                    onChanged: (value) {
+                                      if (_debounce?.isActive ?? false) {
+                                        _debounce?.cancel();
+                                      }
+                                      _debounce = Timer(
+                                        const Duration(milliseconds: 400),
+                                        () {
+                                          BlocProvider.of<
+                                            SearchFilterVehicleBloc
+                                          >(context).add(
+                                            SearchFilterVehicle(query: value),
+                                          );
+                                        },
+                                      );
+                                    },
+
                                     style:
                                         Theme.of(context).textTheme.labelSmall,
                                     decoration: InputDecoration(
-                                      labelText: 'Search',
-                                      labelStyle:
-                                          Theme.of(
-                                            context,
-                                          ).textTheme.labelSmall,
+                                      hintText: 'Search',
                                       hintStyle:
                                           Theme.of(
                                             context,
@@ -253,7 +298,9 @@ class _AdminEkspedisiDashboardViewState
                                           ).textTheme.labelSmall,
                                       prefixIcon: Icon(Icons.search),
                                       border: InputBorder.none,
-                                      contentPadding: EdgeInsets.symmetric(),
+                                      contentPadding: EdgeInsets.symmetric(
+                                        vertical: 8,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -262,7 +309,21 @@ class _AdminEkspedisiDashboardViewState
                               SizedBox(
                                 height: 40,
                                 child: ElevatedButton(
-                                  onPressed: () {},
+                                  onPressed: () {
+                                    final searchFilterBloc =
+                                        context.read<SearchFilterVehicleBloc>();
+                                    showDialog(
+                                      context: context,
+                                      builder:
+                                          (_) => BlocProvider.value(
+                                            value: searchFilterBloc,
+                                            child: FilterDialog(
+                                              // currentFilter: _filterStatus,
+                                              // onFilterChanged: _onFilterChanged,
+                                            ),
+                                          ),
+                                    );
+                                  },
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor:
                                         Theme.of(context).primaryColor,
@@ -292,27 +353,36 @@ class _AdminEkspedisiDashboardViewState
                 SliverPadding(
                   padding: EdgeInsets.symmetric(horizontal: 8.0),
                   sliver: SliverToBoxAdapter(
-                    child: BlocBuilder<ListVehicleBloc, ListVehicleState>(
-                      builder: (context, state) {
+                    child: Builder(
+                      builder: (context) {
                         if (state is ListVehicleLoading) {
                           return Center(child: CircularProgressIndicator());
                         } else if (state is ListVehicleLoadSuccess ||
                             state is ListVehicleLoadFailure) {
-                          return GridView.builder(
-                            padding: EdgeInsets.zero,
-                            shrinkWrap: true,
-                            physics: NeverScrollableScrollPhysics(),
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 2,
-                                  crossAxisSpacing: 10.0,
-                                  mainAxisSpacing: 10.0,
-                                  childAspectRatio: 0.80,
-                                ),
-                            itemCount: state.vehicles.length,
-                            itemBuilder: (context, index) {
-                              return BuildGridItem(
-                                vehicle: state.vehicles[index],
+                          return BlocBuilder<
+                            SearchFilterVehicleBloc,
+                            SearchFilterVehicleState
+                          >(
+                            builder: (context, state) {
+                              return GridView.builder(
+                                padding: EdgeInsets.zero,
+                                shrinkWrap: true,
+                                physics: NeverScrollableScrollPhysics(),
+                                gridDelegate:
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: 2,
+                                      crossAxisSpacing: 10.0,
+                                      mainAxisSpacing: 10.0,
+                                      childAspectRatio: 0.80,
+                                    ),
+                                // itemCount: state.vehicles.length,
+                                itemCount: state.vehicles.length,
+                                itemBuilder: (context, index) {
+                                  return BuildGridItem(
+                                    // vehicle: state.vehicles[index],
+                                    vehicle: state.vehicles[index],
+                                  );
+                                },
                               );
                             },
                           );
@@ -323,10 +393,97 @@ class _AdminEkspedisiDashboardViewState
                   ),
                 ),
               ],
-            ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class FilterDialog extends StatelessWidget {
+  const FilterDialog({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text("Select Filter Status"),
+      content: BlocBuilder<SearchFilterVehicleBloc, SearchFilterVehicleState>(
+        builder: (context, state) {
+          final groupValue = state.selectedFilter;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RadioListTile(
+                title: Text("All"),
+                value: 'All',
+                groupValue: groupValue,
+                onChanged: (value) {
+                  context.read<SearchFilterVehicleBloc>().add(
+                    SearchFilterVehicle(query: state.query, status: 'All'),
+                  );
+                },
+              ),
+              RadioListTile(
+                title: Text("Idle"),
+                value: 'Idle',
+                groupValue: groupValue,
+                onChanged: (value) {
+                  context.read<SearchFilterVehicleBloc>().add(
+                    SearchFilterVehicle(query: state.query, status: 'Idle'),
+                  );
+                },
+              ),
+              RadioListTile(
+                title: Text("Ready"),
+                value: 'Ready',
+                groupValue: groupValue,
+                onChanged: (value) {
+                  context.read<SearchFilterVehicleBloc>().add(
+                    SearchFilterVehicle(query: state.query, status: 'Ready'),
+                  );
+                },
+              ),
+              RadioListTile(
+                title: Text("Delivery"),
+                value: 'Delivery',
+                groupValue: groupValue,
+                onChanged: (value) {
+                  context.read<SearchFilterVehicleBloc>().add(
+                    SearchFilterVehicle(query: state.query, status: 'Delivery'),
+                  );
+                },
+              ),
+              RadioListTile(
+                title: Text("Loading"),
+                value: 'Loading',
+                groupValue: groupValue,
+                onChanged: (value) {
+                  context.read<SearchFilterVehicleBloc>().add(
+                    SearchFilterVehicle(query: state.query, status: 'Loading'),
+                  );
+                },
+              ),
+              RadioListTile(
+                title: Text("Banned"),
+                value: 'Banned',
+                groupValue: groupValue,
+                onChanged: (value) {
+                  context.read<SearchFilterVehicleBloc>().add(
+                    SearchFilterVehicle(query: state.query, status: 'Banned'),
+                  );
+                },
+              ),
+            ],
           );
         },
       ),
+      actions: [
+        TextButton(
+          child: Text('Close'),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
     );
   }
 }
