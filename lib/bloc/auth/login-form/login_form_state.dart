@@ -22,8 +22,9 @@ final class LoginFormSuccess extends LoginFormState {
 
 final class LoginFormError extends LoginFormState {
   final String message;
+  final Exception? exception;
 
-  const LoginFormError({required this.message});
+  const LoginFormError({required this.message, this.exception});
 
   @override
   List<Object> get props => [message];

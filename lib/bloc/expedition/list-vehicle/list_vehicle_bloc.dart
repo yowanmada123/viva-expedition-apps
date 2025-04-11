@@ -40,7 +40,12 @@ class ListVehicleBloc extends Bloc<ListVehicleEvent, ListVehicleState> {
     final res = await expeditionRepository.getVehicles(userId: '');
     res.fold(
       (exception) {
-        emit(ListVehicleLoadFailure(vehicles: currentDataVehicle));
+        emit(
+          ListVehicleLoadFailure(
+            vehicles: currentDataVehicle,
+            exception: exception,
+          ),
+        );
       },
       (vehicles) {
         emit(ListVehicleInitial(vehicles: vehicles));

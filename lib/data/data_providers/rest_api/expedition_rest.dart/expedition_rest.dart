@@ -19,14 +19,14 @@ class ExpeditionRest {
       http.options.headers['requiresToken'] = true;
       final body = {'user_id': userId};
       log(
-        'Request to https://v2.kencana.org/api/viva/exp_vhc/getExpVhclogin (POST)',
+        'Request to https://v2.kencana.org/api/viva/exp_vhc/getExpVehicle (POST)',
       );
       final response = await http.post(
-        "api/viva/exp_vhc/getExpVhc",
+        "api/viva/exp_vhc/getExpVehicle",
         data: body,
       );
       if (response.statusCode == 200) {
-        log('Response body: ${response.data}');
+        // log('Response body: ${response.data}');
         final body = response.data;
         final vehicles = List<Vehicle>.from(
           body['data'].map((e) {
@@ -38,6 +38,9 @@ class ExpeditionRest {
         return Left(NetUtils.parseErrorResponse(response: response.data));
       }
     } on Exception catch (e) {
+      if (e is DioException) {
+        return Left(NetUtils.parseDioException(e));
+      }
       return Future.value(Left(CustomException(message: e.toString())));
     } catch (e) {
       return Left(CustomException(message: e.toString()));
@@ -62,7 +65,7 @@ class ExpeditionRest {
         data: body,
       );
       if (response.statusCode == 200) {
-        log('Response body: ${response.data}');
+        // log('Response body: ${response.data}');
         return const Right(null);
       } else {
         return Left(NetUtils.parseErrorResponse(response: response.data));

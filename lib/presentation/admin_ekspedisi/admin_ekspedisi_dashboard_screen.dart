@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:vivakencanaekspedisi/bloc/expedition/search-filter-vehicle/search_filter_vehicle_bloc.dart';
+import 'package:vivakencanaekspedisi/models/errors/custom_exception.dart';
 import 'package:vivakencanaekspedisi/models/user.dart';
 import 'package:vivakencanaekspedisi/models/vehicle.dart';
 
@@ -71,38 +72,6 @@ class _AdminEkspedisiDashboardViewState
     super.dispose();
   }
 
-  // void _applyFilters() {
-  //   final query = _searchController.text.toLowerCase();
-  //   if (query.isEmpty || query == "") {
-  //     _filteredVehicles = context.read<ListVehicleBloc>().state.vehicles;
-  //   } else {
-  //     _filteredVehicles =
-  //         context.read<ListVehicleBloc>().state.vehicles.where((vehicle) {
-  //           final matchesSearch =
-  //               vehicle.driverName.toLowerCase().contains(query) ||
-  //               vehicle.vehicleID.toLowerCase().contains(query) ||
-  //               vehicle.expDescr.toLowerCase().contains(query);
-
-  // final matchesStatus =
-  //     (_filterStatus == 'All' ||
-  //         (_filterStatus == 'Idle' && vehicle.isIdle) ||
-  //         (_filterStatus == 'Ready' && vehicle.isReady) ||
-  //         (_filterStatus == 'Delivery' && vehicle.isDelivery) ||
-  //         (_filterStatus == 'Loading' && vehicle.isLoading) ||
-  //         (_filterStatus == 'Banned' && vehicle.isBanned));
-
-  //           return matchesSearch && matchesStatus;
-  //         }).toList();
-  //   }
-  // }
-
-  // void _onFilterChanged(String? newFilter) {
-  //   setState(() {
-  //     _filterStatus = newFilter ?? 'All';
-  //     _applyFilters();
-  //   });
-  // }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -124,6 +93,18 @@ class _AdminEkspedisiDashboardViewState
                   BlocProvider.of<AuthenticationBloc>(
                     context,
                   ).add(SetAuthenticationStatus(isAuthenticated: false));
+                } else if (state is LogoutFailure) {
+                  if (state.exception is UnauthorizedException) {
+                    context.read<AuthenticationBloc>().add(
+                      SetAuthenticationStatus(isAuthenticated: false),
+                    );
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text("Unknown error, please contact admin"),
+                      ),
+                    );
+                  }
                 }
               },
               builder: (context, state) {
@@ -159,240 +140,276 @@ class _AdminEkspedisiDashboardViewState
       body: SafeArea(
         child: BlocConsumer<ListVehicleBloc, ListVehicleState>(
           listener: (context, state) {
+            // if (state is ListVehicleLoadSuccess) {
+            //   context.read<SearchFilterVehicleBloc>().add(
+            //     SetInitialVehicle(vehicles: state.vehicles),
+            //   );
+            // } else if (state is ListVehicleLoadFailure &&
+            //     state.exception is UnauthorizedException) {
+            //   context.read<AuthenticationBloc>().add(
+            //     SetAuthenticationStatus(isAuthenticated: false),
+            //   );
+            // }
+            if (state is ListVehicleLoadFailure &&
+                state.exception is UnauthorizedException) {
+              context.read<AuthenticationBloc>().add(
+                SetAuthenticationStatus(isAuthenticated: false),
+              );
+            }
+          },
+          builder: (context, state) {
             if (state is ListVehicleLoadSuccess) {
               context.read<SearchFilterVehicleBloc>().add(
                 SetInitialVehicle(vehicles: state.vehicles),
               );
             }
-          },
-          builder: (context, state) {
-            return CustomScrollView(
-              slivers: [
-                SliverList(
-                  delegate: SliverChildListDelegate([
-                    Padding(
-                      padding: EdgeInsets.all(8.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Center(
-                            child: Container(
-                              padding: EdgeInsets.symmetric(vertical: 16.0),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(20),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.grey.withValues(alpha: 0.3),
-                                    blurRadius: 5,
-                                    offset: Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceAround,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      BuildSection(
-                                        title: 'Tersedia',
-                                        color: Color(0xffD9D9D9),
-                                        value: state.iddleVehicleCount,
-                                      ),
-                                      SizedBox(height: 16.0),
-                                      BuildSection(
-                                        title: 'Kirim',
-                                        color: Color(0xff1700E5),
-                                        value: state.deliveryVehicleCount,
-                                      ),
-                                    ],
-                                  ),
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      BuildSection(
-                                        title: 'Siap',
-                                        color: Color(0xff66ED12),
-                                        value: state.readyVehicleCount,
-                                      ),
-                                      SizedBox(height: 16.0),
-                                      BuildSection(
-                                        title: 'Blokir',
-                                        color: Color(0xffFF0000),
-                                        value: state.bannedVehicleCount,
-                                      ),
-                                    ],
-                                  ),
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      BuildSection(
-                                        title: 'Muat',
-                                        color: Color(0xffFFD301),
-                                        value: state.loadingVehicleCount,
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          SizedBox(height: 8.0),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            return Builder(
+              builder: (context) {
+                return CustomScrollView(
+                  slivers: [
+                    SliverList(
+                      delegate: SliverChildListDelegate([
+                        Padding(
+                          padding: EdgeInsets.all(8.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
+                              Center(
                                 child: Container(
+                                  padding: EdgeInsets.symmetric(vertical: 16.0),
                                   decoration: BoxDecoration(
                                     color: Colors.white,
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(20),
                                     boxShadow: [
                                       BoxShadow(
                                         color: Colors.grey.withValues(
-                                          alpha: 0.2,
+                                          alpha: 0.3,
                                         ),
                                         blurRadius: 5,
                                         offset: Offset(0, 2),
                                       ),
                                     ],
                                   ),
-                                  height: 40,
-                                  child: TextField(
-                                    onChanged: (value) {
-                                      if (_debounce?.isActive ?? false) {
-                                        _debounce?.cancel();
-                                      }
-                                      _debounce = Timer(
-                                        const Duration(milliseconds: 400),
-                                        () {
-                                          BlocProvider.of<
-                                            SearchFilterVehicleBloc
-                                          >(context).add(
-                                            SearchFilterVehicle(query: value),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceAround,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          BuildSection(
+                                            title: 'Tersedia',
+                                            color: Color(0xffD9D9D9),
+                                            value: state.iddleVehicleCount,
+                                          ),
+                                          SizedBox(height: 16.0),
+                                          BuildSection(
+                                            title: 'Kirim',
+                                            color: Color(0xff1700E5),
+                                            value: state.deliveryVehicleCount,
+                                          ),
+                                        ],
+                                      ),
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          BuildSection(
+                                            title: 'Siap',
+                                            color: Color(0xff66ED12),
+                                            value: state.readyVehicleCount,
+                                          ),
+                                          SizedBox(height: 16.0),
+                                          BuildSection(
+                                            title: 'Blokir',
+                                            color: Color(0xffFF0000),
+                                            value: state.bannedVehicleCount,
+                                          ),
+                                        ],
+                                      ),
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          BuildSection(
+                                            title: 'Muat',
+                                            color: Color(0xffFFD301),
+                                            value: state.loadingVehicleCount,
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              SizedBox(height: 8.0),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(10),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.grey.withValues(
+                                              alpha: 0.2,
+                                            ),
+                                            blurRadius: 5,
+                                            offset: Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      height: 40,
+                                      child: TextField(
+                                        onChanged: (value) {
+                                          if (_debounce?.isActive ?? false) {
+                                            _debounce?.cancel();
+                                          }
+                                          _debounce = Timer(
+                                            const Duration(milliseconds: 400),
+                                            () {
+                                              BlocProvider.of<
+                                                SearchFilterVehicleBloc
+                                              >(context).add(
+                                                SearchFilterVehicle(
+                                                  query: value,
+                                                ),
+                                              );
+                                            },
                                           );
                                         },
-                                      );
-                                    },
 
-                                    style:
-                                        Theme.of(context).textTheme.labelSmall,
-                                    decoration: InputDecoration(
-                                      hintText: 'Search',
-                                      hintStyle:
-                                          Theme.of(
-                                            context,
-                                          ).textTheme.labelSmall,
-                                      prefixStyle:
-                                          Theme.of(
-                                            context,
-                                          ).textTheme.labelSmall,
-                                      suffixStyle:
-                                          Theme.of(
-                                            context,
-                                          ).textTheme.labelSmall,
-                                      prefixIcon: Icon(Icons.search),
-                                      border: InputBorder.none,
-                                      contentPadding: EdgeInsets.symmetric(
-                                        vertical: 8,
+                                        style:
+                                            Theme.of(
+                                              context,
+                                            ).textTheme.labelSmall,
+                                        decoration: InputDecoration(
+                                          hintText: 'Search',
+                                          hintStyle:
+                                              Theme.of(
+                                                context,
+                                              ).textTheme.labelSmall,
+                                          prefixStyle:
+                                              Theme.of(
+                                                context,
+                                              ).textTheme.labelSmall,
+                                          suffixStyle:
+                                              Theme.of(
+                                                context,
+                                              ).textTheme.labelSmall,
+                                          prefixIcon: Icon(Icons.search),
+                                          border: InputBorder.none,
+                                          contentPadding: EdgeInsets.symmetric(
+                                            vertical: 8,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ),
-                              SizedBox(width: 8),
-                              SizedBox(
-                                height: 40,
-                                child: ElevatedButton(
-                                  onPressed: () {
-                                    final searchFilterBloc =
-                                        context.read<SearchFilterVehicleBloc>();
-                                    showDialog(
-                                      context: context,
-                                      builder:
-                                          (_) => BlocProvider.value(
-                                            value: searchFilterBloc,
-                                            child: FilterDialog(
-                                              // currentFilter: _filterStatus,
-                                              // onFilterChanged: _onFilterChanged,
-                                            ),
+                                  SizedBox(width: 8),
+                                  SizedBox(
+                                    height: 40,
+                                    child: ElevatedButton(
+                                      onPressed: () {
+                                        final searchFilterBloc =
+                                            context
+                                                .read<
+                                                  SearchFilterVehicleBloc
+                                                >();
+                                        showDialog(
+                                          context: context,
+                                          builder:
+                                              (_) => BlocProvider.value(
+                                                value: searchFilterBloc,
+                                                child: FilterDialog(
+                                                  // currentFilter: _filterStatus,
+                                                  // onFilterChanged: _onFilterChanged,
+                                                ),
+                                              ),
+                                        );
+                                      },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor:
+                                            Theme.of(context).primaryColor,
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            10,
                                           ),
-                                    );
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor:
-                                        Theme.of(context).primaryColor,
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        Icons.sort,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
-                                  child: Icon(Icons.sort, color: Colors.white),
-                                ),
+                                ],
+                              ),
+                              SizedBox(height: 8.0),
+                              Text(
+                                "List Kendaraan",
+                                style: Theme.of(context).textTheme.labelLarge,
                               ),
                             ],
                           ),
-                          SizedBox(height: 8.0),
-                          Text(
-                            "List Kendaraan",
-                            style: Theme.of(context).textTheme.labelLarge,
-                          ),
-                        ],
-                      ),
+                        ),
+                      ]),
                     ),
-                  ]),
-                ),
 
-                SliverPadding(
-                  padding: EdgeInsets.symmetric(horizontal: 8.0),
-                  sliver: SliverToBoxAdapter(
-                    child: Builder(
-                      builder: (context) {
-                        if (state is ListVehicleLoading) {
-                          return Center(child: CircularProgressIndicator());
-                        } else if (state is ListVehicleLoadSuccess ||
-                            state is ListVehicleLoadFailure) {
-                          return BlocBuilder<
-                            SearchFilterVehicleBloc,
-                            SearchFilterVehicleState
-                          >(
-                            builder: (context, state) {
-                              return GridView.builder(
-                                padding: EdgeInsets.zero,
-                                shrinkWrap: true,
-                                physics: NeverScrollableScrollPhysics(),
-                                gridDelegate:
-                                    SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 2,
-                                      crossAxisSpacing: 10.0,
-                                      mainAxisSpacing: 10.0,
-                                      childAspectRatio: 0.80,
-                                    ),
-                                // itemCount: state.vehicles.length,
-                                itemCount: state.vehicles.length,
-                                itemBuilder: (context, index) {
-                                  return BuildGridItem(
-                                    // vehicle: state.vehicles[index],
-                                    vehicle: state.vehicles[index],
+                    SliverPadding(
+                      padding: EdgeInsets.symmetric(horizontal: 8.0),
+                      sliver: SliverToBoxAdapter(
+                        child: Builder(
+                          builder: (context) {
+                            if (state is ListVehicleLoading) {
+                              return Center(child: CircularProgressIndicator());
+                            } else if (state is ListVehicleLoadSuccess ||
+                                state is ListVehicleLoadFailure) {
+                              return BlocBuilder<
+                                SearchFilterVehicleBloc,
+                                SearchFilterVehicleState
+                              >(
+                                builder: (context, state) {
+                                  return GridView.builder(
+                                    padding: EdgeInsets.zero,
+                                    shrinkWrap: true,
+                                    physics: NeverScrollableScrollPhysics(),
+                                    gridDelegate:
+                                        SliverGridDelegateWithFixedCrossAxisCount(
+                                          crossAxisCount: 2,
+                                          crossAxisSpacing: 10.0,
+                                          mainAxisSpacing: 10.0,
+                                          childAspectRatio: 0.80,
+                                        ),
+                                    // itemCount: state.vehicles.length,
+                                    itemCount: state.vehicles.length,
+                                    itemBuilder: (context, index) {
+                                      return BuildGridItem(
+                                        // vehicle: state.vehicles[index],
+                                        vehicle: state.vehicles[index],
+                                      );
+                                    },
                                   );
                                 },
                               );
-                            },
-                          );
-                        }
-                        return Container();
-                      },
+                            }
+                            return Container();
+                          },
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              ],
+                  ],
+                );
+              },
             );
           },
         ),
@@ -626,7 +643,7 @@ class BuildGridItem extends StatelessWidget {
             },
           );
 
-          if (reload != null) {
+          if (reload != null && context.mounted) {
             if (reload) {
               context.read<ListVehicleBloc>().add(
                 LoadListVehicle(userId: authState.user.userID),
@@ -850,7 +867,10 @@ class ResetToIdleDialog extends StatelessWidget {
                 if (state is UpdateVehicleStatusSuccess) {
                   Navigator.of(context).pop(true);
                 } else if (state is UpdateVehicleStatusFailure) {
-                  Navigator.of(context).pop(false);
+                  // Navigator.of(context).pop(false);
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text("Unknown Error")));
                 }
               },
               builder: (context, state) {
