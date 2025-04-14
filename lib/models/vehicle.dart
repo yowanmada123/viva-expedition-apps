@@ -72,7 +72,7 @@ class Vehicle {
   }
 
   bool get isDelivery {
-    return availability == 'D';
+    return availability == 'M';
   }
 
   bool get isLoading {

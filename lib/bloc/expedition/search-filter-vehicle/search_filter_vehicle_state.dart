@@ -13,14 +13,14 @@ sealed class SearchFilterVehicleState extends Equatable {
   final String query;
 
   @override
-  List<Object> get props => [];
+  List<Object> get props => [vehicles, initialVehicle, selectedFilter, query];
 }
 
 final class SearchFilterVehicleLoading extends SearchFilterVehicleState {
   const SearchFilterVehicleLoading({
     required vehicles,
     required initialVehicle,
-    selectedFilter = "All",
+    selectedFilter = "Semua",
     query = "",
   }) : super(vehicles, initialVehicle, selectedFilter, query);
 }
@@ -29,7 +29,7 @@ final class SearchFilterVehicleSuccess extends SearchFilterVehicleState {
   const SearchFilterVehicleSuccess({
     required vehicles,
     required initialVehicle,
-    selectedFilter = "All",
+    selectedFilter = "Semua",
     query = "",
   }) : super(vehicles, initialVehicle, selectedFilter, query);
 }

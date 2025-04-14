@@ -24,56 +24,24 @@ class SearchFilterVehicleBloc
     SetInitialVehicle event,
     Emitter<SearchFilterVehicleState> emit,
   ) async {
-    if (state.vehicles.isEmpty) {
-      emit(
-        SearchFilterVehicleSuccess(
-          vehicles: event.vehicles,
-          initialVehicle: event.vehicles,
-        ),
-      );
-    }
+    final query = state.query;
+    final selectedFilter = state.selectedFilter;
+
+    final vehicles = _searchFilter(
+      query: query,
+      status: selectedFilter,
+      vehicles: event.vehicles,
+    );
+
+    emit(
+      SearchFilterVehicleSuccess(
+        vehicles: vehicles,
+        initialVehicle: event.vehicles,
+        query: query,
+        selectedFilter: selectedFilter,
+      ),
+    );
   }
-
-  // void _searchVehicle(
-  //   SearchVehicle event,
-  //   Emitter<SearchFilterVehicleState> emit,
-  // ) async {
-  //   emit(
-  //     SearchFilterVehicleLoading(
-  //       vehicles: state.vehicles,
-  //       initialVehicle: state.initialVehicle,
-  //       selectedFilter: state.selectedFilter,
-  //       query: event.query,
-  //     ),
-  //   );
-
-  //   final query = event.query.toLowerCase();
-
-  //   if (query.isEmpty) {
-  //     emit(
-  //       SearchFilterVehicleSuccess(
-  //         vehicles: state.initialVehicle,
-  //         initialVehicle: state.initialVehicle,
-  //         selectedFilter: state.selectedFilter,
-  //       ),
-  //     );
-  //   }
-  //   final result =
-  //       state.initialVehicle.where((vehicle) {
-  //         return vehicle.driverName.toLowerCase().contains(query) ||
-  //             vehicle.vehicleID.toLowerCase().contains(query) ||
-  //             vehicle.expDescr.toLowerCase().contains(query);
-  //       }).toList();
-
-  //   emit(
-  //     SearchFilterVehicleSuccess(
-  //       vehicles: result,
-  //       initialVehicle: state.initialVehicle,
-  //       selectedFilter: state.selectedFilter,
-  //       query: event.query,
-  //     ),
-  //   );
-  // }
 
   void _searchFilterVehicle(
     SearchFilterVehicle event,
@@ -88,44 +56,51 @@ class SearchFilterVehicleBloc
       ),
     );
 
-    final query = event.query.toLowerCase();
+    final query = event.query.toLowerCase().trim();
     final status = event.status;
 
+    final result = _searchFilter(
+      query: query,
+      status: status,
+      vehicles: state.initialVehicle,
+    );
+    emit(
+      SearchFilterVehicleSuccess(
+        vehicles: result,
+        initialVehicle: state.initialVehicle,
+        selectedFilter: event.status,
+        query: event.query,
+      ),
+    );
+  }
+
+  List<Vehicle> _searchFilter({
+    required String query,
+    required String status,
+    required List<Vehicle> vehicles,
+  }) {
+    late List<Vehicle> result;
     if (query.isEmpty) {
-      final result =
-          state.initialVehicle.where((vehicle) {
-            return (status == 'All' ||
-                (status == 'Idle' && vehicle.isIdle) ||
-                (status == 'Ready' && vehicle.isReady) ||
-                (status == 'Delivery' && vehicle.isDelivery) ||
-                (status == 'Loading' && vehicle.isLoading) ||
-                (status == 'Banned' && vehicle.isBanned));
+      result =
+          vehicles.where((vehicle) {
+            return (status == 'Semua' ||
+                (status == 'Tersedia' && vehicle.isIdle) ||
+                (status == 'Siap' && vehicle.isReady) ||
+                (status == 'Kirim' && vehicle.isDelivery) ||
+                (status == 'Muat' && vehicle.isLoading) ||
+                (status == 'Blokir' && vehicle.isBanned));
           }).toList();
 
-      emit(
-        SearchFilterVehicleSuccess(
-          vehicles: result,
-          initialVehicle: state.initialVehicle,
-          selectedFilter: event.status,
-          query: event.query,
-        ),
-      );
+      return result;
     } else {
-      final result =
-          state.initialVehicle.where((vehicle) {
+      result =
+          vehicles.where((vehicle) {
             return vehicle.driverName.toLowerCase().contains(query) ||
                 vehicle.vehicleID.toLowerCase().contains(query) ||
                 vehicle.expDescr.toLowerCase().contains(query);
           }).toList();
-
-      emit(
-        SearchFilterVehicleSuccess(
-          vehicles: result,
-          initialVehicle: state.initialVehicle,
-          selectedFilter: event.status,
-          query: event.query,
-        ),
-      );
     }
+
+    return result;
   }
 }

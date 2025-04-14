@@ -35,7 +35,8 @@ final class ListVehicleLoadSuccess extends ListVehicleState {
 }
 
 final class ListVehicleLoadFailure extends ListVehicleState {
-  ListVehicleLoadFailure({required super.vehicles});
+  final Exception? exception;
+  ListVehicleLoadFailure({required super.vehicles, this.exception});
 }
 
 final class ListVehicleLoading extends ListVehicleState {

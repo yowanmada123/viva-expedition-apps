@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 class User {
-  final int userNum;
+  final int? userNum;
   final String globalID;
   final String userID2;
   final String username;
@@ -34,11 +34,11 @@ class User {
   final String userID;
   final String deptID;
   final String waGroupID;
-  final String oldUserID;
+  final String? oldUserID;
   // final Avatar avatar;
   final String lastShiftID;
   final String idemployee;
-  final String updatedAt;
+  final String? updatedAt;
   // final Avatar2 avatar2;
 
   User({
@@ -213,7 +213,7 @@ class User {
 
   factory User.fromMap(Map<String, dynamic> map) {
     return User(
-      userNum: map['user_num'] != null ? map['user_num'].toInt() : 0,
+      userNum: map['user_num'],
       globalID: map['global_id'] as String,
       userID2: map['user_id2'] as String,
       username: map['username'] as String,
@@ -250,7 +250,7 @@ class User {
       // avatar: Avatar.fromMap(map['avatar'] as Map<String,dynamic>),
       lastShiftID: map['last_shift_id'] as String,
       idemployee: map['idemployee'] as String,
-      updatedAt: map['updated_at'] as String,
+      updatedAt: map['updated_at'],
       // avatar2: Avatar2.fromMap(map['avatar2'] as Map<String,dynamic>),
     );
   }

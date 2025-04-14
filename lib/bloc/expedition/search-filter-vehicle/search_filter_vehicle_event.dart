@@ -10,7 +10,7 @@ sealed class SearchFilterVehicleEvent extends Equatable {
 final class SearchFilterVehicle extends SearchFilterVehicleEvent {
   final String query;
   final String status;
-  const SearchFilterVehicle({this.query = "", this.status = "All"});
+  const SearchFilterVehicle({this.query = "", this.status = "Semua"});
 }
 
 // final class SearchVehicle extends SearchFilterVehicleEvent {
