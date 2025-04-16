@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 
 import '../../models/errors/custom_exception.dart';
+import '../../models/expedition-user.dart';
 import '../../models/vehicle.dart';
 import '../data_providers/rest_api/expedition_rest.dart/expedition_rest.dart';
 
@@ -23,5 +24,9 @@ class ExpeditionRepository {
       vehicleID: vehicleID,
       status: status,
     );
+  }
+
+  Future<Either<CustomException, UserExpedition>> getUserExpedition() async {
+    return expeditionRest.getUserExpedition();
   }
 }

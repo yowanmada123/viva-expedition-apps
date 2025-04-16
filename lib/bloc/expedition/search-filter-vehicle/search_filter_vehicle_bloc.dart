@@ -16,7 +16,6 @@ class SearchFilterVehicleBloc
         ),
       ) {
     on<SetInitialVehicle>(setInitialVehicle);
-    // on<SearchVehicle>(_searchVehicle);
     on<SearchFilterVehicle>(_searchFilterVehicle);
   }
 

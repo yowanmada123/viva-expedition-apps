@@ -4,6 +4,7 @@ import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 
 import '../../../../models/errors/custom_exception.dart';
+import '../../../../models/expedition-user.dart';
 import '../../../../models/vehicle.dart';
 import '../../../../utils/net_utils.dart';
 
@@ -34,6 +35,35 @@ class ExpeditionRest {
           }),
         );
         return Right(vehicles);
+      } else {
+        return Left(NetUtils.parseErrorResponse(response: response.data));
+      }
+    } on Exception catch (e) {
+      if (e is DioException) {
+        return Left(NetUtils.parseDioException(e));
+      }
+      return Future.value(Left(CustomException(message: e.toString())));
+    } catch (e) {
+      return Left(CustomException(message: e.toString()));
+    }
+  }
+
+  Future<Either<CustomException, UserExpedition>> getUserExpedition() async {
+    try {
+      http.options.headers['requiresToken'] = true;
+      final body = {};
+      log(
+        'Request to https://v2.kencana.org/api/viva/exp_vhc/getUserExp (POST)',
+      );
+      final response = await http.post(
+        "api/viva/exp_vhc/getUserExp",
+        data: body,
+      );
+      if (response.statusCode == 200) {
+        // log('Response body: ${response.data}');
+        final body = response.data;
+        final userExpedition = UserExpedition.fromMap(body['data'][0]);
+        return Right(userExpedition);
       } else {
         return Left(NetUtils.parseErrorResponse(response: response.data));
       }

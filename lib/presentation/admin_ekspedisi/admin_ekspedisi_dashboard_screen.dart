@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:vivakencanaekspedisi/bloc/expedition/search-filter-vehicle/search_filter_vehicle_bloc.dart';
+import 'package:vivakencanaekspedisi/bloc/expedition/user-expedition/user_expedition_bloc.dart';
 import 'package:vivakencanaekspedisi/models/errors/custom_exception.dart';
 import 'package:vivakencanaekspedisi/models/user.dart';
 import 'package:vivakencanaekspedisi/models/vehicle.dart';
@@ -14,6 +16,7 @@ import '../../bloc/expedition/list-vehicle/list_vehicle_bloc.dart';
 import '../../bloc/expedition/update-vehicle-status/update_vehicle_status_bloc.dart';
 import '../../data/repository/auth_repository.dart';
 import '../../data/repository/expedition_repository.dart';
+import '../../utils/string_util.dart';
 import '../widgets/base_pop_up.dart';
 
 class AdminEkspedisiDashboardScreen extends StatelessWidget {
@@ -29,6 +32,12 @@ class AdminEkspedisiDashboardScreen extends StatelessWidget {
           create:
               (context) =>
                   ListVehicleBloc(expeditionRepository: expeditionRepository),
+        ),
+        BlocProvider(
+          create:
+              (context) => UserExpeditionBloc(
+                expeditionRepository: expeditionRepository,
+              ),
         ),
         BlocProvider(create: (context) => SearchFilterVehicleBloc([])),
         BlocProvider(create: (context) => LogoutBloc(authRepository)),
@@ -57,6 +66,7 @@ class _AdminEkspedisiDashboardViewState
     final authState = context.read<AuthenticationBloc>().state as Authenticated;
     user = authState.user;
     context.read<ListVehicleBloc>().add(LoadListVehicle(userId: user.userID));
+    context.read<UserExpeditionBloc>().add(LoadUserExpedition());
     _timer?.cancel();
     _timer = Timer.periodic(Duration(seconds: 10), (timer) async {
       context.read<ListVehicleBloc>().add(
@@ -85,11 +95,7 @@ class _AdminEkspedisiDashboardViewState
             padding: const EdgeInsets.only(right: 16.0),
             child: BlocConsumer<LogoutBloc, LogoutState>(
               listener: (context, state) {
-                if (state is LogoutFailure) {
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text("Logout Not Success")));
-                } else if (state is LogoutSuccess) {
+                if (state is LogoutSuccess) {
                   BlocProvider.of<AuthenticationBloc>(
                     context,
                   ).add(SetAuthenticationStatus(isAuthenticated: false));
@@ -176,7 +182,10 @@ class _AdminEkspedisiDashboardViewState
                             children: [
                               Center(
                                 child: Container(
-                                  padding: EdgeInsets.symmetric(vertical: 16.0),
+                                  padding: EdgeInsets.only(
+                                    bottom: 16.0.w,
+                                    top: 10.0.w,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     borderRadius: BorderRadius.circular(20),
@@ -190,54 +199,101 @@ class _AdminEkspedisiDashboardViewState
                                       ),
                                     ],
                                   ),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceAround,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                  child: Column(
                                     children: [
-                                      Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          BuildSection(
-                                            title: 'Tersedia',
-                                            color: Color(0xffD9D9D9),
-                                            value: state.iddleVehicleCount,
-                                          ),
-                                          SizedBox(height: 16.0),
-                                          BuildSection(
-                                            title: 'Kirim',
-                                            color: Color(0xff1700E5),
-                                            value: state.deliveryVehicleCount,
-                                          ),
-                                        ],
+                                      BlocBuilder<
+                                        AuthenticationBloc,
+                                        AuthenticationState
+                                      >(
+                                        builder: (context, authState) {
+                                          if (authState is Authenticated) {
+                                            return Container(
+                                              child: BlocBuilder<
+                                                UserExpeditionBloc,
+                                                UserExpeditionState
+                                              >(
+                                                builder: (context, state) {
+                                                  if (state
+                                                      is UserExpeditionLoading) {
+                                                    return Center(
+                                                      child:
+                                                          CircularProgressIndicator(),
+                                                    );
+                                                  } else if (state
+                                                      is UserExpeditionLoadSuccess) {
+                                                    return Text(
+                                                      "${StringUtils.toCapitalCase(state.userExpedition.expDescription)} - ${StringUtils.toCapitalCase(authState.user.name1)}",
+                                                      style: TextStyle(
+                                                        color: Colors.black,
+                                                        fontSize: 13,
+                                                        fontFamily: 'Poppins',
+                                                      ),
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    );
+                                                  }
+                                                  return Container();
+                                                },
+                                              ),
+                                            );
+                                          } else {
+                                            return Container();
+                                          }
+                                        },
                                       ),
-                                      Column(
+                                      SizedBox(height: 10.w),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceAround,
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          BuildSection(
-                                            title: 'Siap',
-                                            color: Color(0xff66ED12),
-                                            value: state.readyVehicleCount,
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              BuildSection(
+                                                title: 'Tersedia',
+                                                color: Color(0xffD9D9D9),
+                                                value: state.iddleVehicleCount,
+                                              ),
+                                              SizedBox(height: 16.0),
+                                              BuildSection(
+                                                title: 'Kirim',
+                                                color: Color(0xff1700E5),
+                                                value:
+                                                    state.deliveryVehicleCount,
+                                              ),
+                                            ],
                                           ),
-                                          SizedBox(height: 16.0),
-                                          BuildSection(
-                                            title: 'Blokir',
-                                            color: Color(0xffFF0000),
-                                            value: state.bannedVehicleCount,
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              BuildSection(
+                                                title: 'Siap',
+                                                color: Color(0xff66ED12),
+                                                value: state.readyVehicleCount,
+                                              ),
+                                              SizedBox(height: 16.0),
+                                              BuildSection(
+                                                title: 'Blokir',
+                                                color: Color(0xffFF0000),
+                                                value: state.bannedVehicleCount,
+                                              ),
+                                            ],
                                           ),
-                                        ],
-                                      ),
-                                      Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          BuildSection(
-                                            title: 'Muat',
-                                            color: Color(0xffFFD301),
-                                            value: state.loadingVehicleCount,
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              BuildSection(
+                                                title: 'Muat',
+                                                color: Color(0xffFFD301),
+                                                value:
+                                                    state.loadingVehicleCount,
+                                              ),
+                                            ],
                                           ),
                                         ],
                                       ),
