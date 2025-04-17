@@ -10,7 +10,7 @@ import 'bloc/auth/authentication/authentication_bloc.dart';
 import 'data/data_providers/rest_api/auth_rest.dart';
 import 'data/data_providers/rest_api/expedition_rest.dart/expedition_rest.dart';
 import 'data/data_providers/shared-preferences/shared_preferences_key.dart';
-import 'data/data_providers/shared-preferences/shared_preferences_manager,dart';
+import 'data/data_providers/shared-preferences/shared_preferences_manager.dart';
 import 'data/repository/auth_repository.dart';
 import 'data/repository/expedition_repository.dart';
 import 'environment.dart';
