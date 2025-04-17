@@ -13,6 +13,7 @@ class Vehicle {
   final String availability;
   final String? cityCode;
   final String? provinceCode;
+  final String? capasity;
 
   Vehicle({
     required this.expID,
@@ -27,6 +28,7 @@ class Vehicle {
     required this.availability,
     required this.cityCode,
     required this.provinceCode,
+    required this.capasity,
   });
 
   Vehicle copyWith({
@@ -42,6 +44,7 @@ class Vehicle {
     String? availability,
     String? cityCode,
     String? provinceCode,
+    String? capasity,
   }) {
     return Vehicle(
       expID: expID ?? this.expID,
@@ -56,6 +59,7 @@ class Vehicle {
       availability: availability ?? this.availability,
       cityCode: cityCode ?? this.cityCode,
       provinceCode: provinceCode ?? this.provinceCode,
+      capasity: capasity ?? this.capasity,
     );
   }
 
@@ -93,6 +97,7 @@ class Vehicle {
       'availability': availability,
       'city_code': cityCode,
       'province_code': provinceCode,
+      'kapasitas': capasity,
     };
   }
 
@@ -110,6 +115,7 @@ class Vehicle {
       availability: map['availability'] as String,
       cityCode: map['city_code'],
       provinceCode: map['province_code'],
+      capasity: map['kapasitas'],
     );
   }
 
@@ -120,7 +126,7 @@ class Vehicle {
 
   @override
   String toString() {
-    return 'Vehicle(expID: $expID, vehicleID: $vehicleID, vehicleType: $vehicleType, activeFlag: $activeFlag, remark: $remark, expDescr: $expDescr, kota: $kota, driverID: $driverID, driverName: $driverName, availability: $availability, cityCode: $cityCode, provinceCode: $provinceCode)';
+    return 'Vehicle(expID: $expID, vehicleID: $vehicleID, vehicleType: $vehicleType, activeFlag: $activeFlag, remark: $remark, expDescr: $expDescr, kota: $kota, driverID: $driverID, driverName: $driverName, availability: $availability, cityCode: $cityCode, provinceCode: $provinceCode, kapasitas: $capasity)';
   }
 
   @override
@@ -138,7 +144,8 @@ class Vehicle {
         other.driverName == driverName &&
         other.availability == availability &&
         other.cityCode == cityCode &&
-        other.provinceCode == provinceCode;
+        other.provinceCode == provinceCode &&
+        other.capasity == capasity;
   }
 
   @override
@@ -154,6 +161,7 @@ class Vehicle {
         driverName.hashCode ^
         availability.hashCode ^
         cityCode.hashCode ^
-        provinceCode.hashCode;
+        provinceCode.hashCode ^
+        capasity.hashCode;
   }
 }

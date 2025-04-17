@@ -10,16 +10,11 @@ sealed class LoginFormEvent extends Equatable {
 final class LoginFormSubmitted extends LoginFormEvent {
   final String username;
   final String password;
-  final String shif;
 
-  const LoginFormSubmitted({
-    required this.username,
-    required this.password,
-    required this.shif,
-  });
+  const LoginFormSubmitted({required this.username, required this.password});
 
   @override
-  List<Object> get props => [username, password, shif];
+  List<Object> get props => [username, password];
 }
 
 final class LoginFormLogout extends LoginFormEvent {}

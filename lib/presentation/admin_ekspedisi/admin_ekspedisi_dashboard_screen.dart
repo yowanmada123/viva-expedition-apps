@@ -146,16 +146,6 @@ class _AdminEkspedisiDashboardViewState
       body: SafeArea(
         child: BlocConsumer<ListVehicleBloc, ListVehicleState>(
           listener: (context, state) {
-            // if (state is ListVehicleLoadSuccess) {
-            //   context.read<SearchFilterVehicleBloc>().add(
-            //     SetInitialVehicle(vehicles: state.vehicles),
-            //   );
-            // } else if (state is ListVehicleLoadFailure &&
-            //     state.exception is UnauthorizedException) {
-            //   context.read<AuthenticationBloc>().add(
-            //     SetAuthenticationStatus(isAuthenticated: false),
-            //   );
-            // }
             if (state is ListVehicleLoadFailure &&
                 state.exception is UnauthorizedException) {
               context.read<AuthenticationBloc>().add(
@@ -222,11 +212,13 @@ class _AdminEkspedisiDashboardViewState
                                                   } else if (state
                                                       is UserExpeditionLoadSuccess) {
                                                     return Text(
-                                                      "${StringUtils.toCapitalCase(state.userExpedition.expDescription)} - ${StringUtils.toCapitalCase(authState.user.name1)}",
+                                                      "${StringUtils.toCapitalCase(state.userExpedition.expDescription)}${(state.userExpedition.expDescription.isNotEmpty == true && authState.user.name1.isNotEmpty == true) ? ' - ' : ''}${StringUtils.toCapitalCase(authState.user.name1)}",
                                                       style: TextStyle(
                                                         color: Colors.black,
-                                                        fontSize: 13,
+                                                        fontSize: 14,
                                                         fontFamily: 'Poppins',
+                                                        fontWeight:
+                                                            FontWeight.w600,
                                                       ),
                                                       overflow:
                                                           TextOverflow.ellipsis,
@@ -730,7 +722,7 @@ class BuildGridItem extends StatelessWidget {
         child: Stack(
           children: [
             Positioned(
-              top: 10,
+              top: 5,
               right: 10,
               child: Row(
                 children: [
@@ -752,7 +744,7 @@ class BuildGridItem extends StatelessWidget {
             Center(
               child: SvgPicture.asset(
                 getImagePath(vehicle),
-                width: 80,
+                width: 70,
                 height: 70,
               ),
             ),
@@ -764,7 +756,8 @@ class BuildGridItem extends StatelessWidget {
                 children: [
                   Text(
                     vehicle.vehicleID,
-                    style: TextStyle(color: Colors.black, fontSize: 14),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.black, fontSize: 12),
                   ),
                   SizedBox(height: 5),
                   Text(
@@ -773,7 +766,7 @@ class BuildGridItem extends StatelessWidget {
                         : vehicle.driverName.trim(),
                     style: TextStyle(
                       color: Colors.black,
-                      fontSize: 14,
+                      fontSize: 12,
                       fontFamily: 'Poppins',
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -804,14 +797,19 @@ class ReadyConfirmationDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String kapasitas = vehicle.capasity!.replaceAll(
+      RegExp(r'kapasitas', caseSensitive: false),
+      '',
+    );
+
     String message = "";
     if (!vehicle.isBanned && vehicle.isIdle) {
       message =
-          "Apakah Anda ingin mengaktifkan kendaraan dengan pengemudi ${vehicle.expDescr}, plat nomor ${vehicle.vehicleID}";
+          "Apakah Anda ingin mengubah status menjadi ready (siap) kendaraan dengan informasi: ";
     } else {
-      message =
-          "Kendaraan dengan pengemudi ${vehicle.expDescr}, plat nomor ${vehicle.vehicleID}";
+      message = "Kendaraan dengan";
     }
+
     return AlertDialog(
       title: Text(
         (!vehicle.isBanned)
@@ -819,8 +817,115 @@ class ReadyConfirmationDialog extends StatelessWidget {
                 ? 'Konfirmasi'
                 : 'Informasi'
             : 'Informasi',
+        style: TextStyle(fontWeight: FontWeight.bold),
       ),
-      content: Text(message, style: Theme.of(context).textTheme.labelMedium),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            message,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              fontFamily: 'Poppins',
+            ),
+          ),
+
+          if (!vehicle.isBanned && vehicle.isIdle) ...[
+            SizedBox(height: 10),
+            RichText(
+              text: TextSpan(
+                children: <TextSpan>[
+                  TextSpan(
+                    text: 'Driver : ',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.black,
+                      fontFamily: 'Poppins',
+                    ),
+                  ),
+                  TextSpan(
+                    text: '${vehicle.expDescr} ',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      color: Colors.black,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            RichText(
+              text: TextSpan(
+                children: <TextSpan>[
+                  TextSpan(
+                    text: 'Plat Nomor : ',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.black,
+                      fontFamily: 'Poppins',
+                    ),
+                  ),
+                  TextSpan(
+                    text: '${vehicle.vehicleID} ',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      color: Colors.black,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            RichText(
+              text: TextSpan(
+                children: <TextSpan>[
+                  TextSpan(
+                    text: 'Kapasitas : ',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.black,
+                      fontFamily: 'Poppins',
+                    ),
+                  ),
+                  TextSpan(
+                    text: '$kapasitas',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      color: Colors.black,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            RichText(
+              text: TextSpan(
+                children: <TextSpan>[
+                  TextSpan(
+                    text: 'Tipe Kendaraan : ',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.black,
+                      fontFamily: 'Poppins',
+                    ),
+                  ),
+                  TextSpan(
+                    text: vehicle.vehicleType,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      color: Colors.black,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
       actions: <Widget>[
         if (!vehicle.isBanned) ...[
           if (vehicle.isIdle) ...[
@@ -837,7 +942,6 @@ class ReadyConfirmationDialog extends StatelessWidget {
                 Navigator.of(context).pop();
               },
             ),
-
             BlocConsumer<UpdateVehicleStatusBloc, UpdateVehicleStatusState>(
               listener: (context, state) {
                 if (state is UpdateVehicleStatusSuccess) {
@@ -884,13 +988,16 @@ class ResetToIdleDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String kapasitas = vehicle.capasity!.replaceAll(
+      RegExp(r'kapasitas', caseSensitive: false),
+      '',
+    );
     String message = "";
     if (!vehicle.isBanned && vehicle.isReady) {
       message =
-          "Apakah Anda ingin mengubah status kendaraan dengan pengemudi ${vehicle.expDescr}, plat nomor ${vehicle.vehicleID} menjadi Tersedia(Idle) ?";
+          "Apakah Anda ingin mengubah status menjadi idle (tersedia) kendaraan dengan Informasi:";
     } else {
-      message =
-          "Kendaraan dengan pengemudi ${vehicle.expDescr}, plat nomor ${vehicle.vehicleID}";
+      message = "Kendaraan dengan Informasi:";
     }
     return AlertDialog(
       title: Text(
@@ -899,8 +1006,113 @@ class ResetToIdleDialog extends StatelessWidget {
                 ? 'Konfirmasi'
                 : 'Informasi'
             : 'Informasi',
+        style: TextStyle(fontWeight: FontWeight.bold),
       ),
-      content: Text(message, style: Theme.of(context).textTheme.labelMedium),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            message,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              fontFamily: 'Poppins',
+            ),
+          ),
+
+          SizedBox(height: 10),
+          RichText(
+            text: TextSpan(
+              children: <TextSpan>[
+                TextSpan(
+                  text: 'Driver : ',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.black,
+                    fontFamily: 'Poppins',
+                  ),
+                ),
+                TextSpan(
+                  text: '${vehicle.expDescr} ',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                    color: Colors.black,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          RichText(
+            text: TextSpan(
+              children: <TextSpan>[
+                TextSpan(
+                  text: 'Plat Nomor : ',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.black,
+                    fontFamily: 'Poppins',
+                  ),
+                ),
+                TextSpan(
+                  text: '${vehicle.vehicleID} ',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                    color: Colors.black,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          RichText(
+            text: TextSpan(
+              children: <TextSpan>[
+                TextSpan(
+                  text: 'Kapasitas : ',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.black,
+                    fontFamily: 'Poppins',
+                  ),
+                ),
+                TextSpan(
+                  text: '$kapasitas',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                    color: Colors.black,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          RichText(
+            text: TextSpan(
+              children: <TextSpan>[
+                TextSpan(
+                  text: 'Tipe Kendaraan : ',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.black,
+                    fontFamily: 'Poppins',
+                  ),
+                ),
+                TextSpan(
+                  text: vehicle.vehicleType,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                    color: Colors.black,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
       actions: <Widget>[
         if (!vehicle.isBanned) ...[
           if (vehicle.isReady) ...[
