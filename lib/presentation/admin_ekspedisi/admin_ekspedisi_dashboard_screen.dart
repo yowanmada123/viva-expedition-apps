@@ -797,7 +797,7 @@ class ReadyConfirmationDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String kapasitas = vehicle.capasity!.replaceAll(
+    String kapasitas = vehicle.capacity!.replaceAll(
       RegExp(r'kapasitas', caseSensitive: false),
       '',
     );
@@ -988,7 +988,7 @@ class ResetToIdleDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String kapasitas = vehicle.capasity!.replaceAll(
+    String kapasitas = vehicle.capacity!.replaceAll(
       RegExp(r'kapasitas', caseSensitive: false),
       '',
     );
