@@ -13,9 +13,11 @@ import 'package:vivakencanaekspedisi/models/vehicle.dart';
 import '../../bloc/auth/authentication/authentication_bloc.dart';
 import '../../bloc/auth/logout/logout_bloc.dart';
 import '../../bloc/expedition/list-vehicle/list_vehicle_bloc.dart';
+import '../../bloc/expedition/list_vehicle_type/list_vehicle_type_bloc.dart';
 import '../../bloc/expedition/update-vehicle-status/update_vehicle_status_bloc.dart';
 import '../../data/repository/auth_repository.dart';
 import '../../data/repository/expedition_repository.dart';
+import '../../data/repository/list_vehicle_type_repository.dart';
 import '../../utils/string_util.dart';
 import '../widgets/base_pop_up.dart';
 
@@ -25,6 +27,7 @@ class AdminEkspedisiDashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final expeditionRepository = context.read<ExpeditionRepository>();
+    final vehicleTypeRepository = context.read<VehicleTypeRepository>();
     final authRepository = context.read<AuthRepository>();
     return MultiBlocProvider(
       providers: [
@@ -37,6 +40,12 @@ class AdminEkspedisiDashboardScreen extends StatelessWidget {
           create:
               (context) => UserExpeditionBloc(
                 expeditionRepository: expeditionRepository,
+              ),
+        ),
+        BlocProvider(
+          create:
+              (context) => ListVehicleTypeBloc(
+                vehicleTypeRepository: vehicleTypeRepository,
               ),
         ),
         BlocProvider(create: (context) => SearchFilterVehicleBloc([])),
@@ -66,6 +75,7 @@ class _AdminEkspedisiDashboardViewState
     final authState = context.read<AuthenticationBloc>().state as Authenticated;
     user = authState.user;
     context.read<ListVehicleBloc>().add(LoadListVehicle(userId: user.userID));
+    context.read<ListVehicleTypeBloc>().add(LoadListVehicleType());
     context.read<UserExpeditionBloc>().add(LoadUserExpedition());
     _timer?.cancel();
     _timer = Timer.periodic(Duration(seconds: 10), (timer) async {
@@ -370,11 +380,21 @@ class _AdminEkspedisiDashboardViewState
                                                 .read<
                                                   SearchFilterVehicleBloc
                                                 >();
+
+                                        final ListVehicleBloc =
+                                            context.read<ListVehicleTypeBloc>();
                                         showDialog(
                                           context: context,
                                           builder:
-                                              (_) => BlocProvider.value(
-                                                value: searchFilterBloc,
+                                              (_) => MultiBlocProvider(
+                                                providers: [
+                                                  BlocProvider.value(
+                                                    value: searchFilterBloc,
+                                                  ),
+                                                  BlocProvider.value(
+                                                    value: ListVehicleBloc,
+                                                  ),
+                                                ],
                                                 child: FilterDialog(
                                                   // currentFilter: _filterStatus,
                                                   // onFilterChanged: _onFilterChanged,
@@ -473,75 +493,142 @@ class FilterDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text("Select Filter Status"),
-      content: BlocBuilder<SearchFilterVehicleBloc, SearchFilterVehicleState>(
-        builder: (context, state) {
-          final groupValue = state.selectedFilter;
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              RadioListTile(
-                title: Text("Semua"),
-                value: 'Semua',
-                groupValue: groupValue,
-                onChanged: (value) {
-                  context.read<SearchFilterVehicleBloc>().add(
-                    SearchFilterVehicle(query: state.query, status: 'Semua'),
-                  );
-                },
-              ),
-              RadioListTile(
-                title: Text("Tersedia"),
-                value: 'Tersedia',
-                groupValue: groupValue,
-                onChanged: (value) {
-                  context.read<SearchFilterVehicleBloc>().add(
-                    SearchFilterVehicle(query: state.query, status: 'Tersedia'),
-                  );
-                },
-              ),
-              RadioListTile(
-                title: Text("Siap"),
-                value: 'Siap',
-                groupValue: groupValue,
-                onChanged: (value) {
-                  context.read<SearchFilterVehicleBloc>().add(
-                    SearchFilterVehicle(query: state.query, status: 'Siap'),
-                  );
-                },
-              ),
-              RadioListTile(
-                title: Text("Kirim"),
-                value: 'Kirim',
-                groupValue: groupValue,
-                onChanged: (value) {
-                  context.read<SearchFilterVehicleBloc>().add(
-                    SearchFilterVehicle(query: state.query, status: 'Kirim'),
-                  );
-                },
-              ),
-              RadioListTile(
-                title: Text("Muat"),
-                value: 'Muat',
-                groupValue: groupValue,
-                onChanged: (value) {
-                  context.read<SearchFilterVehicleBloc>().add(
-                    SearchFilterVehicle(query: state.query, status: 'Muat'),
-                  );
-                },
-              ),
-              RadioListTile(
-                title: Text("Blokir"),
-                value: 'Blokir',
-                groupValue: groupValue,
-                onChanged: (value) {
-                  context.read<SearchFilterVehicleBloc>().add(
-                    SearchFilterVehicle(query: state.query, status: 'Blokir'),
-                  );
-                },
-              ),
-            ],
-          );
-        },
+      content: SingleChildScrollView(
+        // Membuat konten scrollable
+        child: BlocBuilder<SearchFilterVehicleBloc, SearchFilterVehicleState>(
+          builder: (context, state) {
+            final groupValue = state.selectedFilter;
+            final groupTypeValue = state.selectedType;
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text("Status"),
+                RadioListTile(
+                  title: Text("Semua"),
+                  value: 'Semua',
+                  groupValue: groupValue,
+                  onChanged: (value) {
+                    context.read<SearchFilterVehicleBloc>().add(
+                      SearchFilterVehicle(
+                        query: state.query,
+                        status: 'Semua',
+                        type: state.selectedType,
+                      ),
+                    );
+                  },
+                ),
+                RadioListTile(
+                  title: Text("Tersedia"),
+                  value: 'Tersedia',
+                  groupValue: groupValue,
+                  onChanged: (value) {
+                    context.read<SearchFilterVehicleBloc>().add(
+                      SearchFilterVehicle(
+                        query: state.query,
+                        status: 'Tersedia',
+                        type: state.selectedType,
+                      ),
+                    );
+                  },
+                ),
+                RadioListTile(
+                  title: Text("Siap"),
+                  value: 'Siap',
+                  groupValue: groupValue,
+                  onChanged: (value) {
+                    context.read<SearchFilterVehicleBloc>().add(
+                      SearchFilterVehicle(
+                        query: state.query,
+                        status: 'Siap',
+                        type: state.selectedType,
+                      ),
+                    );
+                  },
+                ),
+                RadioListTile(
+                  title: Text("Kirim"),
+                  value: 'Kirim',
+                  groupValue: groupValue,
+                  onChanged: (value) {
+                    context.read<SearchFilterVehicleBloc>().add(
+                      SearchFilterVehicle(
+                        query: state.query,
+                        status: 'Kirim',
+                        type: state.selectedType,
+                      ),
+                    );
+                  },
+                ),
+                RadioListTile(
+                  title: Text("Muat"),
+                  value: 'Muat',
+                  groupValue: groupValue,
+                  onChanged: (value) {
+                    context.read<SearchFilterVehicleBloc>().add(
+                      SearchFilterVehicle(
+                        query: state.query,
+                        status: 'Muat',
+                        type: state.selectedType,
+                      ),
+                    );
+                  },
+                ),
+                RadioListTile(
+                  title: Text("Blokir"),
+                  value: 'Blokir',
+                  groupValue: groupValue,
+                  onChanged: (value) {
+                    context.read<SearchFilterVehicleBloc>().add(
+                      SearchFilterVehicle(
+                        query: state.query,
+                        status: 'Blokir',
+                        type: state.selectedType,
+                      ),
+                    );
+                  },
+                ),
+
+                BlocBuilder<ListVehicleTypeBloc, ListVehicleTypeState>(
+                  builder: (context, typeState) {
+                    if (typeState is ListVehicleTypeLoading) {
+                      return CircularProgressIndicator();
+                    } else if (typeState is ListVehicleTypeLoadSuccess) {
+                      return Column(
+                        children: [
+                          Text("Tipe"),
+                          ...typeState.listVehicleType
+                              .map(
+                                (e) => RadioListTile(
+                                  title: Text(e.str1),
+                                  value: e.str1,
+                                  groupValue: groupTypeValue,
+                                  onChanged: (value) {
+                                    context.read<SearchFilterVehicleBloc>().add(
+                                      SearchFilterVehicle(
+                                        query: state.query,
+                                        status: state.selectedFilter,
+                                        type: e.str1,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              )
+                              .toList(),
+                        ],
+                      );
+                    }
+                    if (state is ListVehicleTypeLoadFailure) {
+                      return Text("Fail to Load Vehicle Type");
+                    } else {
+                      return Container();
+                    }
+                  },
+                ),
+              ],
+            );
+          },
+        ),
       ),
       actions: [
         TextButton(
@@ -755,11 +842,19 @@ class BuildGridItem extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
+                    vehicle.vehicleType,
+                    style: TextStyle(
+                      color: const Color.fromARGB(255, 17, 37, 126),
+                      fontSize: 12,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
                     vehicle.vehicleID,
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.black, fontSize: 12),
                   ),
-                  SizedBox(height: 5),
+
                   Text(
                     vehicle.driverName.trim().isEmpty
                         ? vehicle.expDescr
