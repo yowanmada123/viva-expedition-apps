@@ -846,7 +846,10 @@ class ReadyConfirmationDialog extends StatelessWidget {
                     ),
                   ),
                   TextSpan(
-                    text: '${vehicle.expDescr} ',
+                    text:
+                        vehicle.driverName.trim().isEmpty
+                            ? vehicle.expDescr
+                            : vehicle.driverName.trim(),
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 12,
@@ -1034,7 +1037,10 @@ class ResetToIdleDialog extends StatelessWidget {
                   ),
                 ),
                 TextSpan(
-                  text: '${vehicle.expDescr} ',
+                  text:
+                      vehicle.driverName.trim().isEmpty
+                          ? vehicle.expDescr
+                          : vehicle.driverName.trim(),
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
