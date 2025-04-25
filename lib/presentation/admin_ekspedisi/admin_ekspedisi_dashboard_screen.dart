@@ -597,6 +597,20 @@ class FilterDialog extends StatelessWidget {
                       return Column(
                         children: [
                           Text("Tipe"),
+                          RadioListTile(
+                            title: Text("Semua"),
+                            value: "Semua",
+                            groupValue: groupTypeValue,
+                            onChanged: (value) {
+                              context.read<SearchFilterVehicleBloc>().add(
+                                SearchFilterVehicle(
+                                  query: state.query,
+                                  status: state.selectedFilter,
+                                  type: "Semua",
+                                ),
+                              );
+                            },
+                          ),
                           ...typeState.listVehicleType
                               .map(
                                 (e) => RadioListTile(
@@ -844,7 +858,7 @@ class BuildGridItem extends StatelessWidget {
                   Text(
                     vehicle.vehicleType,
                     style: TextStyle(
-                      color: const Color.fromARGB(255, 17, 37, 126),
+                      color: Theme.of(context).primaryColor,
                       fontSize: 12,
                     ),
                     overflow: TextOverflow.ellipsis,
