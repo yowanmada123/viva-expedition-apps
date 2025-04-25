@@ -6,14 +6,22 @@ sealed class SearchFilterVehicleState extends Equatable {
     this.initialVehicle,
     this.selectedFilter,
     this.query,
+    this.selectedType,
   );
   final List<Vehicle> vehicles;
   final List<Vehicle> initialVehicle;
   final String selectedFilter;
   final String query;
+  final String selectedType;
 
   @override
-  List<Object> get props => [vehicles, initialVehicle, selectedFilter, query];
+  List<Object> get props => [
+    vehicles,
+    initialVehicle,
+    selectedFilter,
+    query,
+    selectedType,
+  ];
 }
 
 final class SearchFilterVehicleLoading extends SearchFilterVehicleState {
@@ -22,7 +30,8 @@ final class SearchFilterVehicleLoading extends SearchFilterVehicleState {
     required initialVehicle,
     selectedFilter = "Semua",
     query = "",
-  }) : super(vehicles, initialVehicle, selectedFilter, query);
+    selectedType = "Semua",
+  }) : super(vehicles, initialVehicle, selectedFilter, query, selectedType);
 }
 
 final class SearchFilterVehicleSuccess extends SearchFilterVehicleState {
@@ -31,5 +40,6 @@ final class SearchFilterVehicleSuccess extends SearchFilterVehicleState {
     required initialVehicle,
     selectedFilter = "Semua",
     query = "",
-  }) : super(vehicles, initialVehicle, selectedFilter, query);
+    selectedType = "Semua",
+  }) : super(vehicles, initialVehicle, selectedFilter, query, selectedType);
 }

@@ -9,10 +9,12 @@ import 'package:path_provider/path_provider.dart';
 import 'bloc/auth/authentication/authentication_bloc.dart';
 import 'data/data_providers/rest_api/auth_rest.dart';
 import 'data/data_providers/rest_api/expedition_rest.dart/expedition_rest.dart';
+import 'data/data_providers/rest_api/expedition_rest.dart/vehicle_type_rest.dart';
 import 'data/data_providers/shared-preferences/shared_preferences_key.dart';
 import 'data/data_providers/shared-preferences/shared_preferences_manager.dart';
 import 'data/repository/auth_repository.dart';
 import 'data/repository/expedition_repository.dart';
+import 'data/repository/list_vehicle_type_repository.dart';
 import 'environment.dart';
 import 'presentation/admin_ekspedisi/admin_ekspedisi_dashboard_screen.dart';
 import 'presentation/driver/driver_dashboard_screen.dart';
@@ -42,6 +44,7 @@ void main() async {
   // init data provider layer
   final authRest = AuthRest(dioClient);
   final expeditionRest = ExpeditionRest(dioClient);
+  final vehicleTypeRest = VehicleTypeRest(dioClient);
 
   // init repository layer
   final authRepository = AuthRepository(
@@ -52,11 +55,16 @@ void main() async {
     expeditionRest: expeditionRest,
   );
 
+  final vehicleTypeRepository = VehicleTypeRepository(
+    vehicleTypeRest: vehicleTypeRest,
+  );
+
   runApp(
     MultiRepositoryProvider(
       providers: [
         RepositoryProvider.value(value: authRepository),
         RepositoryProvider.value(value: expeditionRepository),
+        RepositoryProvider.value(value: vehicleTypeRepository),
       ],
       child: MultiBlocProvider(
         providers: [
