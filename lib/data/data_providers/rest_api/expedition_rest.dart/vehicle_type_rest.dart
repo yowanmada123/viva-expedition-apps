@@ -4,8 +4,6 @@ import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
 
 import '../../../../models/errors/custom_exception.dart';
-import '../../../../models/expedition-user.dart';
-import '../../../../models/vehicle.dart';
 import '../../../../models/vehicle_type.dart';
 import '../../../../utils/net_utils.dart';
 
@@ -38,6 +36,8 @@ class VehicleTypeRest {
       } else {
         return Left(NetUtils.parseErrorResponse(response: response.data));
       }
+    } on DioException catch (e) {
+      return Left(NetUtils.parseDioException(e));
     } on Exception catch (e) {
       if (e is DioException) {
         return Left(NetUtils.parseDioException(e));
