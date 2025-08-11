@@ -107,15 +107,15 @@ class MyApp extends StatelessWidget {
             displayLarge: const TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              fontFamily: "FE-Font",
+              fontFamily: "Poppins",
             ),
             titleLarge: const TextStyle(
               fontSize: 16,
               fontStyle: FontStyle.italic,
-              fontFamily: "FE-Font",
+              fontFamily: "Poppins",
             ),
-            bodyMedium: const TextStyle(fontFamily: "FE-Font"),
-            displaySmall: const TextStyle(fontFamily: "FE-Font", fontSize: 12),
+            bodyMedium: const TextStyle(fontFamily: "Poppins"),
+            displaySmall: const TextStyle(fontFamily: "Poppins", fontSize: 12),
             labelSmall: const TextStyle(fontFamily: "Poppins", fontSize: 12),
             labelMedium: const TextStyle(fontFamily: "Poppins", fontSize: 14),
             labelLarge: const TextStyle(
