@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:vivakencanaekspedisi/data/data_providers/shared-preferences/shared_preferences_key.dart';
+import 'package:vivakencanaekspedisi/data/data_providers/shared-preferences/shared_preferences_manager.dart';
 import 'package:vivakencanaekspedisi/data/repository/auth_repository.dart';
 import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
 
@@ -16,17 +19,50 @@ class LoginFormScreen extends StatelessWidget {
 
     return BlocProvider(
       create: (context) => LoginFormBloc(authRepository),
-      child: LoginFormView(),
+      child: LoginForm(),
     );
   }
 }
 
-class LoginFormView extends StatelessWidget {
+class LoginForm extends StatefulWidget {
+  const LoginForm({super.key});
+
+  @override
+  // ignore: library_private_types_in_public_api
+  _LoginFormState createState() => _LoginFormState();
+}
+
+class _LoginFormState extends State<LoginForm> {
   final TextEditingController usernameController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   // final TextEditingController shifController = TextEditingController();
 
-  LoginFormView({super.key});
+  bool rememberMe = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRememberedLogin();
+  }
+
+  void _loadRememberedLogin() async {
+    final pref = SharedPreferencesManager(
+      key: SharedPreferencesKey.loginRememberKey,
+    );
+    final data = await pref.read();
+    if (data != null) {
+      final decoded = json.decode(data);
+      usernameController.text = decoded['username'];
+      passwordController.text = decoded['password'];
+      setState(() {
+        rememberMe = true;
+      });
+    } else {
+      setState(() {
+        rememberMe = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +105,20 @@ class LoginFormView extends StatelessWidget {
                       obscureText: true,
                     ),
 
+                    Row(
+                      children: [
+                        Checkbox(
+                          value: rememberMe,
+                          onChanged: (value) {
+                            setState(() {
+                              rememberMe = value!;
+                            });
+                          },
+                        ),
+                        const Text("Remember Me"),
+                      ],
+                    ),
+
                     SizedBox(height: 30.w),
                     BlocConsumer<LoginFormBloc, LoginFormState>(
                       listener: (context, state) {
@@ -85,6 +135,20 @@ class LoginFormView extends StatelessWidget {
                             ),
                           );
                         } else if (state is LoginFormSuccess) {
+                          if (rememberMe) {
+                            SharedPreferencesManager(
+                              key: SharedPreferencesKey.loginRememberKey,
+                            ).write(
+                              json.encode({
+                                'username': usernameController.text,
+                                'password': passwordController.text,
+                              }),
+                            );
+                          } else {
+                            SharedPreferencesManager(
+                              key: SharedPreferencesKey.loginRememberKey,
+                            ).clear();
+                          }
                           BlocProvider.of<AuthenticationBloc>(context).add(
                             SetAuthenticationStatus(
                               isAuthenticated: true,
