@@ -1,0 +1,603 @@
+===============================================================================
+            DOKUMENTASI API - VIVA KENCANA EKSPEDISI (Flutter App)
+===============================================================================
+Aplikasi      : vivakencanaekspedisi
+Versi app     : 1.0.3+4 (pubspec.yaml)
+Disusun dari  : source code di folder lib/ (bukan dari dokumentasi backend)
+
+Catatan: contoh response di dokumen ini disusun dari field yang DIBACA oleh
+aplikasi (model di lib/models/). Backend bisa saja mengirim field tambahan
+yang tidak dipakai aplikasi.
+
+
+-------------------------------------------------------------------------------
+DAFTAR ISI
+-------------------------------------------------------------------------------
+  0. Konfigurasi Umum (Base URL, Header, Token, Error)
+  1. Alur Aplikasi dari Awal (Start -> Login -> Dashboard -> Logout)
+  2. [EXT]  GET  version.json                     - Cek Update Aplikasi
+  3. [API]  POST api/login                        - Login
+  4. [API]  POST api/viva/exp_vhc/getExpVehicle   - Daftar Kendaraan
+  5. [API]  POST api/viva/exp_vhc/getApplConstant - Daftar Tipe Kendaraan
+  6. [API]  POST api/viva/exp_vhc/getUserExp      - Data Ekspedisi User
+  7. [API]  POST api/viva/exp_vhc/deleteActivateExpVhc - Update Status Kendaraan
+  8. [API]  GET  api/logout                       - Logout
+  9. Referensi Kode Status
+ 10. Penyimpanan Lokal (SharedPreferences / HydratedBloc)
+ 11. Catatan Teknis & Temuan di Kode
+
+
+===============================================================================
+0. KONFIGURASI UMUM
+===============================================================================
+
+Base URL      : https://v2.kencana.org/
+File          : lib/environment.dart
+
+HTTP Client   : Dio (satu instance dipakai bersama semua REST class)
+                dibuat di lib/main.dart
+
+Timeout       : connectTimeout = 10 detik
+                receiveTimeout = 10 detik
+
+Content-Type  : application/json
+
+Autentikasi   : Bearer Token
+                Header -> Authorization: Bearer <access_token>
+
+Mekanisme token (lib/utils/interceptors/dio_request_token_interceptor.dart):
+  - REST class menandai request butuh token dengan menambahkan header
+    internal "requiresToken" ke http.options.headers.
+  - Interceptor DioRequestTokenInterceptor menghapus header "requiresToken",
+    lalu membaca data login dari SharedPreferences (key: "auth").
+  - Jika data ada, interceptor menambahkan:
+        Authorization: Bearer <auth.access_token>
+  - Header "requiresToken" TIDAK pernah dikirim ke server.
+
+Format response sukses (yang diharapkan aplikasi):
+  {
+    "data": <object | array>
+    ...
+  }
+
+Format response error (yang dibaca aplikasi):
+  {
+    "message": "<pesan error>"
+  }
+
+Penanganan error (lib/utils/net_utils.dart -> parseDioException):
+  HTTP 401 -> UnauthorizedException  (user otomatis dianggap logout di beberapa layar)
+  HTTP 403 -> ForbiddenException
+  HTTP 404 -> NotFoundException
+  Lainnya  -> CustomException
+  Jika field "message" tidak ada / tidak bisa dibaca:
+             "Terjadi kesalahan! Silakan coba lagi."
+
+
+===============================================================================
+1. ALUR APLIKASI DARI AWAL
+===============================================================================
+
+  [App Start]  (lib/main.dart)
+      |
+      |-- (a) UpdateBloc -> CheckForUpdate
+      |        GET https://android.kencana.org/Ekspedisi/version.json   (lihat #2)
+      |        Jika versi berbeda -> dialog "Update Tersedia" -> download APK
+      |
+      |-- (b) AuthenticationBloc (HydratedBloc) memulihkan state login terakhir
+      |
+      v
+  Sudah login (state Authenticated)?
+      |
+      |-- TIDAK --> [Layar Login]  (lib/presentation/login/login_form_screen.dart)
+      |               - Isi username & password dari "Remember Me" jika tersimpan
+      |               - Tekan Login
+      |                   POST api/login                                 (lihat #3)
+      |               - Sukses:
+      |                   * simpan Auth (termasuk access_token) ke SharedPreferences "auth"
+      |                   * simpan / hapus kredensial "login_remember"
+      |                   * AuthenticationBloc -> Authenticated(user)
+      |               - Gagal: tampilkan SnackBar berisi pesan error
+      |
+      |-- YA ---> [Dashboard Admin Ekspedisi]
+                    (lib/presentation/admin_ekspedisi/admin_ekspedisi_dashboard_screen.dart)
+                    Catatan: pengecekan role admin/driver masih TODO, semua
+                    user yang login diarahkan ke dashboard Admin Ekspedisi.
+
+  [Dashboard - initState] memanggil 3 API secara bersamaan:
+      1. POST api/viva/exp_vhc/getExpVehicle     (lihat #4)
+      2. POST api/viva/exp_vhc/getApplConstant   (lihat #5)
+      3. POST api/viva/exp_vhc/getUserExp        (lihat #6)
+
+  [Dashboard - Polling]
+      Setiap 10 detik (Timer.periodic):
+         POST api/viva/exp_vhc/getExpVehicle     (lihat #4)
+      (dilewati jika request sebelumnya masih loading)
+      Jika response 401 -> AuthenticationBloc -> NotAuthenticated (kembali ke Login)
+
+  [Dashboard - Pencarian & Filter]
+      Dilakukan LOKAL di aplikasi (SearchFilterVehicleBloc), TIDAK memanggil API.
+      - Cari berdasarkan: driver_name, vehicle_id, exp_descr
+      - Filter status   : Semua / Tersedia / Siap / Kirim / Muat / Blokir
+      - Filter tipe     : dari hasil getApplConstant
+
+  [Dashboard - Tap kartu kendaraan] (kendaraan tidak diblokir)
+      - Status Idle (I)  -> dialog konfirmasi "Siap"
+                            POST api/viva/exp_vhc/deleteActivateExpVhc  to_avail = "R"
+      - Status Ready (R) -> dialog reset ke "Idle"
+                            POST api/viva/exp_vhc/deleteActivateExpVhc  to_avail = "I"
+      - Status lain (M / L) -> dialog info saja, tanpa tombol aksi
+      Setelah sukses -> reload POST api/viva/exp_vhc/getExpVehicle
+
+  [Dashboard - Tombol Logout]
+      Konfirmasi "Apakah Anda yakin ingin keluar dari aplikasi?"
+         GET api/logout                          (lihat #8)
+      Sukses -> hapus SharedPreferences "auth" -> NotAuthenticated -> Layar Login
+      Gagal 401 -> tetap NotAuthenticated -> Layar Login
+      Gagal lain -> SnackBar "Unknown error, please contact admin"
+
+
+===============================================================================
+2. CEK UPDATE APLIKASI  (endpoint eksternal, bukan base URL)
+===============================================================================
+
+Method        : GET
+URL           : https://android.kencana.org/Ekspedisi/version.json
+Auth          : Tidak ada (memakai instance Dio() baru, tanpa interceptor)
+Dipanggil     : Saat aplikasi pertama kali dibuka
+Kode          : lib/bloc/update/update_bloc.dart
+
+Request Body  : -
+
+Response 200 (contoh):
+  {
+    "latest_version": "1.0.4",
+    "apk_url": "https://android.kencana.org/Ekspedisi/xxxx.apk",
+    "update_notes": "Perbaikan bug dan peningkatan performa"
+  }
+
+Field Response:
+  latest_version  string  Versi terbaru. Dibandingkan dengan versi app
+                          (PackageInfo.version, contoh "1.0.3").
+                          Jika BERBEDA -> dialog update muncul.
+  apk_url         string  URL file APK untuk diunduh.
+  update_notes    string  Catatan update yang ditampilkan di dialog.
+
+Proses lanjutan jika user menekan "Update":
+  1. Minta izin storage (Android 11+: MANAGE_EXTERNAL_STORAGE, di bawahnya: STORAGE)
+  2. Minta izin install dari sumber tidak dikenal (Android 8+)
+  3. GET <apk_url> -> disimpan ke <external storage>/update.apk
+     (receiveTimeout 300 detik)
+  4. Buka file APK untuk instalasi
+
+Error:
+  Gagal cek versi  -> state UpdateError("Gagal memeriksa versi: ...")
+                      (tidak ditampilkan ke user)
+  Gagal download   -> dialog "Gagal mengunduh update: ..."
+
+
+===============================================================================
+3. LOGIN
+===============================================================================
+
+Method        : POST
+URL           : https://v2.kencana.org/api/login
+Auth          : Tidak perlu token
+Dipanggil     : Tombol "Login" di layar login
+Kode          : lib/data/data_providers/rest_api/auth_rest.dart -> login()
+                lib/data/repository/auth_repository.dart
+                lib/bloc/auth/login-form/login_form_bloc.dart
+
+Headers:
+  Content-Type: application/json
+
+Request Body:
+  {
+    "username": "string",
+    "password": "string"
+  }
+
+  username  string  wajib  Username user
+  password  string  wajib  Password user
+  (Validasi di app: keduanya tidak boleh kosong ->
+   "Username atau password kosong")
+
+Response 200:
+  {
+    "data": {
+      "user": {
+        "user_num": 123,
+        "global_id": "string",
+        "user_id2": "string",
+        "username": "string",
+        "remember_token": "string",
+        "verified_at": "string",
+        "last_active": "string",
+        "name1": "string",
+        "name2": "string",
+        "name3": "string",
+        "reg_num": "string",
+        "plant": "string",
+        "division": "string",
+        "dept": "string",
+        "section": "string",
+        "position": "string",
+        "user_level": "string",
+        "location": "string",
+        "cost_ctr": "string",
+        "phone": "string",
+        "fax": "string",
+        "email": "string",
+        "web_site": "string",
+        "note1": "string",
+        "note2": "string",
+        "deploy_server": "string",
+        "active_flag": "string",
+        "created_date": "string",
+        "dt_modified": "string",
+        "created_user": "string",
+        "user_id": "string",
+        "dept_id": "string",
+        "wa_group_id": "string",
+        "old_user_id": "string | null",
+        "last_shift_id": "string",
+        "idemployee": "string",
+        "updated_at": "string | null"
+      },
+      "avatar": "string",
+      "access_token": "string",
+      "token_type": "Bearer",
+      "expires_at": "string"
+    }
+  }
+
+Field penting:
+  data.access_token  Token untuk header Authorization semua API berikutnya
+  data.token_type    Jenis token
+  data.expires_at    Waktu kedaluwarsa token (tidak dicek oleh aplikasi)
+  data.user.user_id  ID user (dikirim ke event getExpVehicle, lihat catatan #11)
+  data.user          Seluruh objek user (model: lib/models/user.dart)
+
+Setelah sukses:
+  - Objek "data" disimpan sebagai JSON ke SharedPreferences key "auth"
+  - Jika "Remember Me" dicentang: {"username","password"} disimpan ke key
+    "login_remember"; jika tidak dicentang: key tersebut dihapus
+  - data.user disimpan ke AuthenticationBloc (HydratedBloc)
+
+Response Error (contoh):
+  HTTP 401 / 422 / dll
+  {
+    "message": "Username atau password salah"
+  }
+  -> Pesan "message" ditampilkan di SnackBar merah
+
+
+===============================================================================
+4. DAFTAR KENDARAAN EKSPEDISI
+===============================================================================
+
+Method        : POST
+URL           : https://v2.kencana.org/api/viva/exp_vhc/getExpVehicle
+Auth          : Bearer Token (wajib)
+Dipanggil     : - Saat dashboard dibuka
+                - Polling setiap 10 detik
+                - Setelah update status kendaraan berhasil
+Kode          : lib/data/data_providers/rest_api/expedition_rest.dart/expedition_rest.dart
+                -> getVehicles()
+                lib/bloc/expedition/list-vehicle/list_vehicle_bloc.dart
+
+Headers:
+  Content-Type : application/json
+  Authorization: Bearer <access_token>
+
+Request Body:
+  {
+    "user_id": ""
+  }
+
+  user_id  string  Saat ini SELALU dikirim string kosong "" oleh
+                   ListVehicleBloc (lihat catatan #11). Server diduga
+                   menentukan data berdasarkan token.
+
+Response 200:
+  {
+    "data": [
+      {
+        "exp_id": "string",
+        "vehicle_id": "string",
+        "vehicle_type": "string",
+        "active_flag": "Y",
+        "remark": "string",
+        "exp_descr": "string",
+        "kota": "string | null",
+        "driver_id": "string",
+        "driver_name": "string",
+        "availability": "I",
+        "city_code": "string | null",
+        "province_code": "string | null",
+        "kapasitas": "string | null"
+      }
+    ]
+  }
+
+Field Response (model: lib/models/vehicle.dart):
+  exp_id         string   ID ekspedisi
+  vehicle_id     string   ID / nomor polisi kendaraan
+  vehicle_type   string   Tipe kendaraan (dicocokkan dengan filter tipe)
+  active_flag    string   "N" = Blokir, selain itu aktif
+  remark         string   Keterangan
+  exp_descr      string   Nama ekspedisi
+  kota           string?  Kota
+  driver_id      string   ID driver
+  driver_name    string   Nama driver
+  availability   string   Status ketersediaan (lihat #9)
+  city_code      string?  Kode kota
+  province_code  string?  Kode provinsi
+  kapasitas      string?  Kapasitas kendaraan
+
+Response Error:
+  HTTP 401 -> user dikembalikan ke layar Login
+  Lainnya  -> data kendaraan terakhir tetap ditampilkan
+
+
+===============================================================================
+5. DAFTAR TIPE KENDARAAN (Application Constant)
+===============================================================================
+
+Method        : POST
+URL           : https://v2.kencana.org/api/viva/exp_vhc/getApplConstant
+Auth          : Bearer Token (wajib)
+Dipanggil     : Saat dashboard dibuka (untuk opsi filter tipe kendaraan)
+Kode          : lib/data/data_providers/rest_api/expedition_rest.dart/vehicle_type_rest.dart
+                -> getListVehicleType()
+                lib/bloc/expedition/list_vehicle_type/list_vehicle_type_bloc.dart
+
+Headers:
+  Content-Type : application/json
+  Authorization: Bearer <access_token>
+
+Request Body:
+  {
+    "key_id": "VH_TYPE"
+  }
+
+  key_id  string  wajib  Kunci konstanta. Selalu "VH_TYPE".
+
+Response 200:
+  {
+    "data": [
+      {
+        "key_id": "VH_TYPE",
+        "str1": "string",
+        "str2": "string",
+        "str3": "string",
+        "str4": "string",
+        "int1": "string",
+        "int2": "string",
+        "int3": "string",
+        "nama_gabungan": "string"
+      }
+    ]
+  }
+
+Field Response (model: lib/models/vehicle_type.dart):
+  key_id         string  Kunci konstanta
+  str1..str4     string  Nilai string konstanta
+  int1..int3     string  Nilai numerik konstanta (dibaca sebagai string)
+  nama_gabungan  string  Nama gabungan untuk tampilan
+
+
+===============================================================================
+6. DATA EKSPEDISI USER
+===============================================================================
+
+Method        : POST
+URL           : https://v2.kencana.org/api/viva/exp_vhc/getUserExp
+Auth          : Bearer Token (wajib)
+Dipanggil     : Saat dashboard dibuka (header info ekspedisi)
+Kode          : lib/data/data_providers/rest_api/expedition_rest.dart/expedition_rest.dart
+                -> getUserExpedition()
+                lib/bloc/expedition/user-expedition/user_expedition_bloc.dart
+
+Headers:
+  Content-Type : application/json
+  Authorization: Bearer <access_token>
+
+Request Body:
+  {}
+
+Response 200:
+  {
+    "data": [
+      {
+        "exp_id": "string",
+        "exp_descr": "string",
+        "alamat": "string",
+        "kota": "string",
+        "telp": "string",
+        "contact": "string",
+        "active_flag": "string",
+        "nama_gabungan": "string"
+      }
+    ]
+  }
+
+  Catatan: aplikasi hanya mengambil elemen PERTAMA (data[0]).
+  Jika array kosong, parsing akan gagal dan state menjadi LoadFailure.
+
+Field Response (model: lib/models/expedition-user.dart):
+  exp_id         string  ID ekspedisi
+  exp_descr      string  Nama ekspedisi
+  alamat         string  Alamat
+  kota           string  Kota
+  telp           string  Nomor telepon
+  contact        string  Nama kontak
+  active_flag    string  Status aktif
+  nama_gabungan  string  Nama gabungan untuk tampilan
+
+
+===============================================================================
+7. UPDATE STATUS KENDARAAN
+===============================================================================
+
+Method        : POST
+URL           : https://v2.kencana.org/api/viva/exp_vhc/deleteActivateExpVhc
+Auth          : Bearer Token (lihat catatan #11 - token tidak diset
+                eksplisit di fungsi ini)
+Dipanggil     : Konfirmasi "Ya" di dialog kartu kendaraan
+Kode          : lib/data/data_providers/rest_api/expedition_rest.dart/expedition_rest.dart
+                -> updateVehicleStatus()
+                lib/bloc/expedition/update-vehicle-status/update_vehicle_status_bloc.dart
+
+Headers:
+  Content-Type : application/json
+  Authorization: Bearer <access_token>
+
+Request Body:
+  {
+    "vehicle_id": "string",
+    "to_avail": "R",
+    "to_stat": "Y"
+  }
+
+  vehicle_id  string  wajib  ID kendaraan (Vehicle.vehicle_id)
+  to_avail    string  wajib  Status tujuan:
+                               "R" = ubah Idle -> Ready  (event UpdateVehicleToReady)
+                               "I" = ubah Ready -> Idle  (event UpdateVehicleToIdle)
+  to_stat     string  wajib  Selalu "Y" (aktif) dari aplikasi
+
+Contoh 1 - Set kendaraan menjadi Siap/Ready:
+  { "vehicle_id": "L 1234 AB", "to_avail": "R", "to_stat": "Y" }
+
+Contoh 2 - Reset kendaraan menjadi Idle/Tersedia:
+  { "vehicle_id": "L 1234 AB", "to_avail": "I", "to_stat": "Y" }
+
+Response 200:
+  Isi body tidak dibaca aplikasi. Status 200 = sukses.
+
+Setelah sukses:
+  - Dialog ditutup, SnackBar "Update Success"
+  - Reload daftar kendaraan (#4)
+
+Response Error:
+  Dialog Ready  -> dialog ditutup, SnackBar "Update Gagal"
+  Dialog Idle   -> dialog tetap terbuka, SnackBar "Unknown Error"
+
+
+===============================================================================
+8. LOGOUT
+===============================================================================
+
+Method        : GET
+URL           : https://v2.kencana.org/api/logout
+Auth          : Bearer Token (wajib)
+Dipanggil     : Ikon logout di AppBar dashboard -> konfirmasi "Ya"
+Kode          : lib/data/data_providers/rest_api/auth_rest.dart -> logout()
+                lib/data/repository/auth_repository.dart
+                lib/bloc/auth/logout/logout_bloc.dart
+
+Headers:
+  Authorization: Bearer <access_token>
+
+Request Body  : -
+
+Response 200:
+  Isi body tidak dibaca aplikasi. Status 200 = sukses.
+
+Setelah sukses:
+  - SharedPreferences key "auth" dihapus
+  - AuthenticationBloc -> NotAuthenticated -> kembali ke Layar Login
+  - Key "login_remember" TIDAK dihapus (Remember Me tetap berlaku)
+
+Response Error:
+  HTTP 401 -> tetap diarahkan ke Layar Login
+  Lainnya  -> SnackBar "Unknown error, please contact admin"
+
+
+===============================================================================
+9. REFERENSI KODE STATUS
+===============================================================================
+
+availability (Vehicle.availability):
+  Kode | Label di Filter | Arti
+  -----+-----------------+----------------------------------
+  I    | Tersedia        | Idle / kendaraan kosong
+  R    | Siap            | Ready / siap dimuat
+  L    | Muat            | Loading / sedang muat barang
+  M    | Kirim           | Delivery / sedang dalam pengiriman
+
+active_flag (Vehicle.active_flag):
+  N    | Blokir          | Kendaraan diblokir (tidak bisa di-tap)
+  lain | -               | Kendaraan aktif
+
+Transisi status yang bisa dilakukan dari aplikasi:
+  I (Tersedia) --[to_avail=R]--> R (Siap)
+  R (Siap)     --[to_avail=I]--> I (Tersedia)
+  Status L dan M hanya ditampilkan, tidak bisa diubah dari aplikasi.
+
+
+===============================================================================
+10. PENYIMPANAN LOKAL
+===============================================================================
+
+SharedPreferences (lib/data/data_providers/shared-preferences/):
+  Key               | Isi                                  | Ditulis / Dihapus
+  ------------------+--------------------------------------+-----------------------------
+  auth              | JSON objek "data" dari api/login     | Tulis: login sukses
+                    | (user, avatar, access_token,         | Hapus: logout sukses
+                    |  token_type, expires_at)             |
+  login_remember    | {"username": "...", "password": "..."} | Tulis: login sukses + Remember Me
+                    |                                      | Hapus: login sukses tanpa Remember Me
+  latest_version    | Versi terbaru dari version.json      | Tulis: setiap cek update
+
+HydratedBloc (storage di temporary directory):
+  AuthenticationBloc -> {"authUser": <JSON user>} atau {"authUser": null}
+  Dipakai untuk menentukan layar awal (Login atau Dashboard).
+
+
+===============================================================================
+11. CATATAN TEKNIS & TEMUAN DI KODE
+===============================================================================
+
+a. user_id selalu kosong pada getExpVehicle
+   ListVehicleBloc._fetchListVehicles() memanggil
+   getVehicles(userId: '') walaupun event membawa user.userID.
+   Artinya request body selalu {"user_id": ""}.
+
+b. Flag "requiresToken" menempel permanen di instance Dio
+   REST class menulis ke http.options.headers['requiresToken'] (header
+   GLOBAL milik instance Dio yang dipakai bersama), bukan per request.
+   Akibatnya:
+   - Setelah API bertoken pertama dipanggil, SEMUA request berikutnya
+     (termasuk api/login) juga akan melewati logika token.
+   - updateVehicleStatus() tidak menyetel flag ini sendiri; ia hanya
+     mendapat header Authorization karena getExpVehicle sudah dipanggil
+     sebelumnya.
+
+c. Masa berlaku token tidak dicek di aplikasi
+   expires_at disimpan tapi tidak divalidasi. Token kedaluwarsa baru
+   terdeteksi saat server mengembalikan 401 (hanya ditangani di
+   getExpVehicle dan logout).
+
+d. Saat 401 di getExpVehicle, key "auth" tidak dihapus
+   Aplikasi hanya mengubah state ke NotAuthenticated; token lama tetap
+   ada di SharedPreferences sampai login berikutnya menimpanya.
+
+e. Password tersimpan plain text
+   "Remember Me" menyimpan password tanpa enkripsi di SharedPreferences.
+
+f. Role user belum dibedakan
+   main.dart selalu menampilkan AdminEkspedisiDashboardScreen (TODO cek
+   admin/driver). DriverDashboardScreen belum dipakai.
+
+g. Error handling updateVehicleStatus berbeda
+   Fungsi ini tidak menangkap DioException secara khusus, sehingga pesan
+   error dari server ("message") tidak diambil.
+
+h. Timeout
+   Semua API di base URL memakai timeout 10 detik. Download APK memakai
+   receiveTimeout 300 detik.
+
+===============================================================================
+                                  END OF FILE
+===============================================================================

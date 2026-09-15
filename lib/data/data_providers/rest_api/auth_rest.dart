@@ -18,7 +18,7 @@ class AuthRest {
   }) async {
     try {
       final body = {'username': username, 'password': password};
-      log('Request to https://v2.kencana.org/api/login (POST)');
+      log('Request to ${http.options.baseUrl}/api/login');
       final response = await http.post('api/login', data: body);
       if (response.statusCode == 200) {
         log('Response body: ${response.data}');
@@ -40,7 +40,7 @@ class AuthRest {
 
   Future<Either<CustomException, void>> logout() async {
     try {
-      log('Request to https://v2.kencana.org/api/logout (GET))');
+      log('Request to ${http.options.baseUrl}/api/logout)');
       http.options.headers['requiresToken'] = true;
       final response = await http.get('api/logout');
       if (response.statusCode == 200) {

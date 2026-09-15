@@ -20,6 +20,7 @@ class VehicleTypeRest {
       log(
         'Request to https://v2.kencana.org/api/viva/exp_vhc/getApplConstant (POST)',
       );
+      log('Request body getApplConstant: $body');
       final response = await http.post(
         "api/viva/exp_vhc/getApplConstant",
         data: body,

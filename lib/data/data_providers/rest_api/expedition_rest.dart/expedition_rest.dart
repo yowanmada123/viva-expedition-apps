@@ -19,13 +19,13 @@ class ExpeditionRest {
     try {
       http.options.headers['requiresToken'] = true;
       final body = {'user_id': userId};
-      log(
-        'Request to https://v2.kencana.org/api/viva/exp_vhc/getExpVehicle (POST)',
-      );
+
+      log('Request to ${http.options.baseUrl}/api/viva/exp_vhc/getExpVehicle');
       final response = await http.post(
         "api/viva/exp_vhc/getExpVehicle",
         data: body,
       );
+      // log('Response body: ${response.data}');
       if (response.statusCode == 200) {
         // log('Response body: ${response.data}');
         final body = response.data;
@@ -54,13 +54,12 @@ class ExpeditionRest {
     try {
       http.options.headers['requiresToken'] = true;
       final body = {};
-      log(
-        'Request to https://v2.kencana.org/api/viva/exp_vhc/getUserExp (POST)',
-      );
+      log('Request to ${http.options.baseUrl}/api/viva/exp_vhc/getUserExp');
       final response = await http.post(
         "api/viva/exp_vhc/getUserExp",
         data: body,
       );
+      log('Response body: ${response.data}');
       if (response.statusCode == 200) {
         // log('Response body: ${response.data}');
         final body = response.data;
@@ -92,7 +91,7 @@ class ExpeditionRest {
         'to_stat': 'Y',
       };
       log(
-        'Request to https://v2.kencana.org/api/viva/exp_vhc/deleteActivateExpVhc (POST)',
+        'Request to ${http.options.baseUrl}/api/viva/exp_vhc/deleteActivateExpVhc',
       );
       final response = await http.post(
         "api/viva/exp_vhc/deleteActivateExpVhc",
